@@ -23,8 +23,5 @@ internal class EntityConfiguration<TEntity> : IEntityTypeConfiguration<TEntity> 
         builder.Property(e => e.UpdatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
         
-        // IsDeleted should be false by default, used for softdelete.
-        builder.Property(e => e.IsDeleted)
-            .HasDefaultValue(false);
     }
 }

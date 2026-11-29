@@ -50,8 +50,7 @@ public static class DayPlanningTestData
         var morningBlockId = await dbContext.TimeBlocks
             .Where(block =>
                 block.UserId == userId &&
-                block.Name == "Ochtend" &&
-                !block.IsDeleted)
+                block.Name == "Ochtend")
             .Select(block => block.Id)
             .SingleAsync();
 

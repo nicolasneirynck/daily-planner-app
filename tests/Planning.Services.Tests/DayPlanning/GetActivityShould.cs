@@ -64,7 +64,7 @@ public class GetActivityShould(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task ReturnNotFoundWhenActivityIsDeleted()
+    public async Task ReturnNotFoundAfterDeletingActivity()
     {
         var userId = Guid.NewGuid().ToString();
 
@@ -75,14 +75,19 @@ public class GetActivityShould(PostgreSqlFixture fixture)
             UserId = userId,
             Name = "Read a book",
             Date = new DateOnly(2026, 11, 24),
-            TimeBlockId = blocks[0].Id,
-            IsDeleted = true
+            TimeBlockId = blocks[0].Id
         };
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
         var service = CreateAuthenticatedService(dbContext, userId);
-        var result = await service.GetActivityAsync(activity.Id);
+        var deleteResult = await service.DeletePlannedActivityAsync(activity.Id);
+
+        deleteResult.IsSuccess.ShouldBeTrue();
+
+        await using var reopenedContext = fixture.CreateContext();
+        var reopenedService = CreateAuthenticatedService(reopenedContext, userId);
+        var result = await reopenedService.GetActivityAsync(activity.Id);
 
         result.Status.ShouldBe(ResultStatus.NotFound);
     }

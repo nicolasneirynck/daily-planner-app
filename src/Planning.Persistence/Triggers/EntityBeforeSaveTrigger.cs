@@ -1,6 +1,5 @@
 using EntityFrameworkCore.Triggered;
 using Planning.Domain.Common;
-using Microsoft.EntityFrameworkCore;
 
 namespace Planning.Persistence.Triggers;
 
@@ -9,7 +8,7 @@ namespace Planning.Persistence.Triggers;
 /// It works across various databases (e.g., swapping from Microsoft SQL Server to MariaDB).
 /// More info: https://github.com/koenbeuk/EntityFrameworkCore.Triggered
 /// </summary>
-public class EntityBeforeSaveTrigger(ApplicationDbContext dbContext) : IBeforeSaveTrigger<Entity>
+public class EntityBeforeSaveTrigger : IBeforeSaveTrigger<Entity>
 {
     public Task BeforeSave(ITriggerContext<Entity> context, CancellationToken cancellationToken)
     {
@@ -24,11 +23,6 @@ public class EntityBeforeSaveTrigger(ApplicationDbContext dbContext) : IBeforeSa
                 break;
             case ChangeType.Modified:
                 entity.UpdatedAt = currentTime;
-                break;
-            case ChangeType.Deleted:
-                entity.IsDeleted = true;
-                entity.UpdatedAt = currentTime;
-                dbContext.Entry(entity).State = EntityState.Modified;
                 break;
         }
         return Task.CompletedTask;

@@ -21,7 +21,7 @@ public class DayPlanningService(
 
         var timeBlocks = await dbContext.TimeBlocks
             .AsNoTracking() // zegt tegen Entity Framework: houd de opgehaalde entiteiten niet bij voor latere wijzigingen. Past bij deze GET die alleen gegevens leest.
-            .Where(block => block.UserId == userId && !block.IsDeleted)
+            .Where(block => block.UserId == userId)
             .OrderBy(block => block.SortOrder)
             .Select(block => new TimeBlockDto
             {
@@ -37,8 +37,7 @@ public class DayPlanningService(
             .AsNoTracking()
             .Where(activity =>
                 activity.UserId == userId &&
-                activity.Date == date &&
-                !activity.IsDeleted)
+                activity.Date == date)
             .OrderBy(activity => activity.Id)
             .Select(activity => new
             {
@@ -88,8 +87,7 @@ public class DayPlanningService(
             .AsNoTracking()
             .Where(activity => // in SQL eerst join en dan where, maar hier is het leesbaarder om omgekeerd te schrijven. Achter de schermen gebeurt eerst de join.
                 activity.Id == activityId &&
-                activity.UserId == userId &&
-                !activity.IsDeleted)
+                activity.UserId == userId)
             .Join( // JOIN "TimeBlocks" AS timeBlock ON activity."TimeBlockId" = timeBlock."Id" AND activity."UserId" = timeBlock."UserId"
                 dbContext.TimeBlocks.AsNoTracking(),
                 activity => new { activity.TimeBlockId, activity.UserId },
@@ -144,8 +142,7 @@ public class DayPlanningService(
 
         var blockExists = await dbContext.TimeBlocks.AnyAsync(block =>
             block.Id == request.TimeBlockId &&
-            block.UserId == userId &&
-            !block.IsDeleted, ctx);
+            block.UserId == userId, ctx);
 
         if (!blockExists)
             return Result.NotFound("Time block was not found.");
@@ -182,8 +179,7 @@ public class DayPlanningService(
 
         var activity = await dbContext.PlannedActivities.SingleOrDefaultAsync(
             activity => activity.Id == activityId &&
-                        activity.UserId == userId &&
-                        !activity.IsDeleted,
+                        activity.UserId == userId,
             ctx);
 
         if (activity is null)
@@ -212,8 +208,7 @@ public class DayPlanningService(
 
         var blockExists = await dbContext.TimeBlocks.AnyAsync(block =>
             block.Id == request.TimeBlockId &&
-            block.UserId == userId &&
-            !block.IsDeleted, ctx);
+            block.UserId == userId, ctx);
 
         if (!blockExists)
             return Result.NotFound("Time block was not found.");
@@ -237,8 +232,7 @@ public class DayPlanningService(
 
         var activity = await dbContext.PlannedActivities.SingleOrDefaultAsync(
             activity => activity.Id == activityId &&
-                        activity.UserId == userId &&
-                        !activity.IsDeleted,
+                        activity.UserId == userId,
             ctx);
 
         if (activity is null)
@@ -259,8 +253,7 @@ public class DayPlanningService(
         var deletedCount = await dbContext.PlannedActivities
             .Where(activity =>
                 activity.Id == plannedActivityId &&
-                activity.UserId == userId &&
-                !activity.IsDeleted)
+                activity.UserId == userId)
             .ExecuteDeleteAsync(ctx);
 
         return deletedCount == 0

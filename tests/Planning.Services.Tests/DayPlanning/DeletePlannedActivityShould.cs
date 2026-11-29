@@ -52,8 +52,6 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
             .ShouldBe([activityToKeep.Id]);
         (await reopenedContext.PlannedActivities.AnyAsync(
             activity => activity.Id == activityToDelete.Id)).ShouldBeFalse();
-        (await reopenedContext.PlannedActivities.SingleAsync(
-            activity => activity.Id == activityToKeep.Id)).IsDeleted.ShouldBeFalse();
     }
 
     [Fact]
@@ -84,7 +82,7 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
 
         await using var reopenedContext = fixture.CreateContext();
         (await reopenedContext.PlannedActivities.AnyAsync(
-            saved => saved.Id == activity.Id && !saved.IsDeleted))
+            saved => saved.Id == activity.Id))
             .ShouldBeTrue();
     }
 

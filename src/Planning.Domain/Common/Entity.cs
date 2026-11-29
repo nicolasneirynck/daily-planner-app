@@ -17,11 +17,6 @@ public abstract class Entity
     /// Date of the last update.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
-    /// <summary>
-    /// Soft Delete indicator, instead of deleting rows, we flag them as deleted.
-    /// </summary>
-    public bool IsDeleted { get; set; }
-
     protected Entity() {}
 
     protected Entity(int id)
