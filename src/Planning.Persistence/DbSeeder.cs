@@ -66,7 +66,7 @@ public class DbSeeder(ApplicationDbContext dbContext, RoleManager<IdentityRole> 
             return;
 
         var blocks = await dbContext.TimeBlocks
-            .Where(block => block.UserId == user.Id && !block.IsDeleted)
+            .Where(block => block.UserId == user.Id)
             .ToDictionaryAsync(block => block.SortOrder, block => block.Id);
 
         if (!Enumerable.Range(1, 6).All(blocks.ContainsKey))
@@ -95,8 +95,7 @@ public class DbSeeder(ApplicationDbContext dbContext, RoleManager<IdentityRole> 
             .Where(activity =>
                 activity.UserId == user.Id &&
                 activity.Date >= today &&
-                activity.Date <= today.AddDays(13) &&
-                !activity.IsDeleted)
+                activity.Date <= today.AddDays(13))
             .ToListAsync())
             .ToLookup(activity => (activity.Date, activity.TimeBlockId));
 

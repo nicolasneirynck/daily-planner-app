@@ -32,7 +32,6 @@ public class DefaultTimeBlockInitializer(ApplicationDbContext dbContext)
                 block.Name = name;
                 block.StartTime = startTime;
                 block.EndTime = endTime;
-                block.IsDeleted = false;
             }
             else
             {
