@@ -4,7 +4,7 @@ Daily Planner exposes a same-origin HTTP API under `/api`.
 
 The API returns resource data as JSON for successful requests, empty responses for operations that do not return content, and standardized Problem Details responses for errors.
 
-Application services use `Ardalis.Result` internally, while the HTTP layer converts these results into appropriate HTTP responses.
+Application services return `Ardalis.Result` values, which API endpoints can pass through or adapt. The HTTP response handler maps these results to appropriate HTTP status codes and response bodies without exposing the `Ardalis.Result` wrapper to clients.
 
 ## Successful Responses
 
