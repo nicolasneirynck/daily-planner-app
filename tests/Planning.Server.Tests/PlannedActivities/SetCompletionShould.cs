@@ -33,7 +33,7 @@ public class SetCompletionShould(DayPlanningApp app) : IClassFixture<DayPlanning
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
         response.Content.Headers.ContentType.ShouldBeNull();
-        app.PlannedActivityService.UpdatedActivityId.ShouldBe(42);
+        app.PlannedActivityService.CompletionActivityId.ShouldBe(42);
         app.PlannedActivityService.UpdatedIsCompleted.ShouldBe(isCompleted);
     }
 

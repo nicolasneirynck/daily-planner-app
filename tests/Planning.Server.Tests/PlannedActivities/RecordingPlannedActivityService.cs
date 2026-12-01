@@ -8,12 +8,19 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
 {
     public int? RequestedActivityId { get; private set; }
     public Func<int, Result<PlannedActivityDetailsDto>>? GetActivityOverride { get; set; }
+
+    public int? AddedStepActivityId { get; private set; }
+    public AddPlannedActivityStepRequest? AddedStep { get; private set; }
+
     public CreatePlannedActivityRequest? CreatedActivity { get; private set; }
     public Func<CreatePlannedActivityRequest, Result<PlannedActivityDto>>? CreateActivityOverride { get; set; }
+
     public int? EditedActivityId { get; private set; }
     public UpdatePlannedActivityRequest? EditedActivityRequest { get; private set; }
-    public int? UpdatedActivityId { get; private set; }
+
+    public int? CompletionActivityId { get; private set; }
     public bool? UpdatedIsCompleted { get; private set; }
+
     public int? DeletedPlannedActivityId { get; private set; }
 
     public Task<Result<PlannedActivityDetailsDto>> GetActivityAsync(
@@ -41,10 +48,20 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
         int activityId, AddPlannedActivityStepRequest request,
         CancellationToken ctx = default)
     {
-        return Task.FromResult(Result<PlannedActivityStepDto>.NotFound());
+        AddedStepActivityId = activityId;
+        AddedStep = request;
+
+        return Task.FromResult(Result.Success(
+            new PlannedActivityStepDto
+            {
+                Id = 7,
+                Name = request.Name,
+                SortOrder = 1
+            }));
     }
 
-    public Task<Result<PlannedActivityDto>> CreateActivityAsync(CreatePlannedActivityRequest request, CancellationToken ctx = default)
+    public Task<Result<PlannedActivityDto>> CreateActivityAsync(
+        CreatePlannedActivityRequest request, CancellationToken ctx = default)
     {
         CreatedActivity = request;
         return Task.FromResult(
@@ -60,7 +77,8 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     }
 
     public Task<Result> UpdateActivityAsync(
-        int activityId, UpdatePlannedActivityRequest request, CancellationToken ctx = default)
+        int activityId, UpdatePlannedActivityRequest request,
+        CancellationToken ctx = default)
     {
         EditedActivityId = activityId;
         EditedActivityRequest = request;
@@ -70,7 +88,7 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public Task<Result> SetActivityCompletionAsync(
         int activityId, bool isCompleted, CancellationToken ctx = default)
     {
-        UpdatedActivityId = activityId;
+        CompletionActivityId = activityId;
         UpdatedIsCompleted = isCompleted;
         return Task.FromResult(Result.Success());
     }

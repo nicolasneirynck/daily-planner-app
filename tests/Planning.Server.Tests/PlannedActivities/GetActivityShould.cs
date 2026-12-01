@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Ardalis.Result;
 using Planning.Server.Tests.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Tests.PlannedActivities;
 
@@ -39,6 +40,40 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
         root.GetProperty("endTime").GetString().ShouldBe("16:00:00");
         root.GetProperty("isImportant").GetBoolean().ShouldBeTrue();
         root.GetProperty("isCompleted").GetBoolean().ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ReturnStepsInActivityDetails()
+    {
+        app.PlannedActivityService.GetActivityOverride = activityId => Result.Success(
+            new PlannedActivityDetailsDto
+            {
+                Id = activityId,
+                Name = "Prepare presentation",
+                Date = new DateOnly(2026, 12, 1),
+                TimeBlockId = 3,
+                TimeBlockName = "Afternoon",
+                StartTime = new TimeOnly(13, 0),
+                EndTime = new TimeOnly(16, 0),
+                Steps =
+                [
+                    new PlannedActivityStepDto { Id = 7, Name = "Gather notes", SortOrder = 1 },
+                    new PlannedActivityStepDto { Id = 8, Name = "Draft outline", SortOrder = 2 }
+                ]
+            });
+
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserIdHeader, Guid.NewGuid().ToString());
+
+        using var response = await client.GetAsync("/api/day-planning/activities/42");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var steps = body.RootElement.GetProperty("steps");
+        steps.GetArrayLength().ShouldBe(2);
+        steps[0].GetProperty("name").GetString().ShouldBe("Gather notes");
+        steps[1].GetProperty("name").GetString().ShouldBe("Draft outline");
+        app.PlannedActivityService.GetActivityOverride = null;
     }
 
     [Fact]
