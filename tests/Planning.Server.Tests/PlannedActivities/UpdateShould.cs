@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Planning.Domain.PlannedActivities;
 using Planning.Shared.DayPlanning;
+using Planning.Server.Tests.DayPlanning;
 
-namespace Planning.Server.Tests.DayPlanning;
+namespace Planning.Server.Tests.PlannedActivities;
 
 [Collection("DayPlanningServer")]
 public class UpdateShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
@@ -30,8 +31,8 @@ public class UpdateShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
         (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
         response.Content.Headers.ContentType.ShouldBeNull();
 
-        app.DayPlanningService.EditedActivityId.ShouldBe(42);
-        var request = app.DayPlanningService.EditedActivityRequest;
+        app.PlannedActivityService.EditedActivityId.ShouldBe(42);
+        var request = app.PlannedActivityService.EditedActivityRequest;
         request.ShouldNotBeNull();
         request.Date.ShouldBe(new DateOnly(2026, 11, 15));
         request.TimeBlockId.ShouldBe(3);

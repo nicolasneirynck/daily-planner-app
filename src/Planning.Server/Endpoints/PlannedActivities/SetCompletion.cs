@@ -1,9 +1,9 @@
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Shared.DayPlanning;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
-public class SetCompletion(IDayPlanningService dayPlanningService)
+public class SetCompletion(IPlannedActivityService plannedActivityService)
     : Endpoint<SetActivityCompletionRequest, Result>
 {
     public override void Configure()
@@ -16,7 +16,7 @@ public class SetCompletion(IDayPlanningService dayPlanningService)
         SetActivityCompletionRequest request, CancellationToken ct)
     {
         var activityId = Route<int>("activityId");
-        return dayPlanningService.SetActivityCompletionAsync(
+        return plannedActivityService.SetActivityCompletionAsync(
             activityId, request.IsCompleted, ct);
     }
 }

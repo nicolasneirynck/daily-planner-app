@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Planning.Shared.DayPlanning;
+using Planning.Server.Tests.DayPlanning;
 
-namespace Planning.Server.Tests.DayPlanning;
+namespace Planning.Server.Tests.PlannedActivities;
 
 [Collection("DayPlanningServer")]
 public class CreateShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
@@ -122,13 +123,13 @@ public class CreateShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
         root.GetProperty("description").GetString()
             .ShouldBe("Bring the library card");
         root.GetProperty("isImportant").GetBoolean().ShouldBeTrue();
-        app.DayPlanningService.CreatedActivity.ShouldNotBeNull();
-        app.DayPlanningService.CreatedActivity.Date
+        app.PlannedActivityService.CreatedActivity.ShouldNotBeNull();
+        app.PlannedActivityService.CreatedActivity.Date
             .ShouldBe(new DateOnly(2026, 11, 14));
-        app.DayPlanningService.CreatedActivity.TimeBlockId.ShouldBe(3);
-        app.DayPlanningService.CreatedActivity.Name.ShouldBe("Read a book");
-        app.DayPlanningService.CreatedActivity.Description
+        app.PlannedActivityService.CreatedActivity.TimeBlockId.ShouldBe(3);
+        app.PlannedActivityService.CreatedActivity.Name.ShouldBe("Read a book");
+        app.PlannedActivityService.CreatedActivity.Description
             .ShouldBe("Bring the library card");
-        app.DayPlanningService.CreatedActivity.IsImportant.ShouldBeTrue();
+        app.PlannedActivityService.CreatedActivity.IsImportant.ShouldBeTrue();
     }
 }

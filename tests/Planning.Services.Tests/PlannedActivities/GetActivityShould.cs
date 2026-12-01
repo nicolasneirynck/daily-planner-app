@@ -1,14 +1,14 @@
 using System.Security.Claims;
 using Ardalis.Result;
 using Planning.Domain.PlannedActivities;
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Services.Tests.Fakers;
 using Planning.Services.Tests.Fixtures;
-using static Planning.Services.Tests.DayPlanning.DayPlanningServiceTestHelper;
+using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
-namespace Planning.Services.Tests.DayPlanning;
+namespace Planning.Services.Tests.PlannedActivities;
 
-[Collection("DayPlanningService")]
+[Collection("PlanningDatabase")]
 public class GetActivityShould(PostgreSqlFixture fixture)
 {
     [Fact]
@@ -32,7 +32,7 @@ public class GetActivityShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.GetActivityAsync(activity.Id);
 
@@ -56,7 +56,7 @@ public class GetActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.GetActivityAsync(int.MaxValue);
 
@@ -80,13 +80,13 @@ public class GetActivityShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
         var deleteResult = await service.DeletePlannedActivityAsync(activity.Id);
 
         deleteResult.IsSuccess.ShouldBeTrue();
 
         await using var reopenedContext = fixture.CreateContext();
-        var reopenedService = CreateAuthenticatedService(reopenedContext, userId);
+        var reopenedService = CreateAuthenticatedPlannedActivityService(reopenedContext, userId);
         var result = await reopenedService.GetActivityAsync(activity.Id);
 
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -112,7 +112,7 @@ public class GetActivityShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, currentUserId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, currentUserId);
         var result = await service.GetActivityAsync(activity.Id);
 
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -122,7 +122,7 @@ public class GetActivityShould(PostgreSqlFixture fixture)
     public async Task ReturnUnauthorizedWithoutAUser()
     {
         await using var dbContext = fixture.CreateContext();
-        var service = new DayPlanningService(
+        var service = new PlannedActivityService(
             dbContext,
             new FakeSessionContextProvider(new ClaimsPrincipal()));
 

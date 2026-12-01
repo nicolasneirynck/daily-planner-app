@@ -1,8 +1,8 @@
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
-public class DeletePlannedActivity(IDayPlanningService dayPlanningService)
+public class DeletePlannedActivity(IPlannedActivityService plannedActivityService)
     : EndpointWithoutRequest<Result>
 {
     public override void Configure()
@@ -14,7 +14,7 @@ public class DeletePlannedActivity(IDayPlanningService dayPlanningService)
     public override Task<Result> ExecuteAsync(CancellationToken ct)
     {
         var plannedActivityId = Route<int>("plannedActivityId");
-        return dayPlanningService.DeletePlannedActivityAsync(
+        return plannedActivityService.DeletePlannedActivityAsync(
             plannedActivityId, ct);
     }
 }

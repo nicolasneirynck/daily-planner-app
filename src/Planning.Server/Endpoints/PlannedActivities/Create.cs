@@ -1,9 +1,9 @@
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Shared.DayPlanning;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
-public class Create(IDayPlanningService dayPlanningService)
+public class Create(IPlannedActivityService plannedActivityService)
     : Endpoint<CreatePlannedActivityRequest, Result<PlannedActivityDto>>
 {
     public override void Configure()
@@ -20,7 +20,7 @@ public class Create(IDayPlanningService dayPlanningService)
     public override async Task<Result<PlannedActivityDto>> ExecuteAsync(
         CreatePlannedActivityRequest request, CancellationToken ct)
     {
-        var result = await dayPlanningService.CreateActivityAsync(request, ct);
+        var result = await plannedActivityService.CreateActivityAsync(request, ct);
         if (result.Status != ResultStatus.Ok)
             return result;
 

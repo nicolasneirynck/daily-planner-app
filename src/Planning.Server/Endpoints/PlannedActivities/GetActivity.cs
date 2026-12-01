@@ -1,9 +1,9 @@
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Shared.DayPlanning;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
-public class GetActivity(IDayPlanningService dayPlanningService)
+public class GetActivity(IPlannedActivityService plannedActivityService)
     : EndpointWithoutRequest<Result<PlannedActivityDetailsDto>>
 {
     public override void Configure()
@@ -17,6 +17,6 @@ public class GetActivity(IDayPlanningService dayPlanningService)
         CancellationToken ct)
     {
         var activityId = Route<int>("activityId");
-        return dayPlanningService.GetActivityAsync(activityId, ct);
+        return plannedActivityService.GetActivityAsync(activityId, ct);
     }
 }

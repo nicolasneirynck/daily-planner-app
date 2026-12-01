@@ -2,14 +2,14 @@ using System.Security.Claims;
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using Planning.Domain.PlannedActivities;
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Services.Tests.Fakers;
 using Planning.Services.Tests.Fixtures;
-using static Planning.Services.Tests.DayPlanning.DayPlanningServiceTestHelper;
+using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
-namespace Planning.Services.Tests.DayPlanning;
+namespace Planning.Services.Tests.PlannedActivities;
 
-[Collection("DayPlanningService")]
+[Collection("PlanningDatabase")]
 public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
 {
     [Fact]
@@ -37,13 +37,13 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.AddRange(activityToDelete, activityToKeep);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
         var result = await service.DeletePlannedActivityAsync(activityToDelete.Id);
 
         result.IsSuccess.ShouldBeTrue();
 
         await using var reopenedContext = fixture.CreateContext();
-        var reopenedService = CreateAuthenticatedService(reopenedContext, userId);
+        var reopenedService = CreateAuthenticatedDayPlanningService(reopenedContext, userId);
         var day = await reopenedService.GetDayAsync(date);
 
         day.IsSuccess.ShouldBeTrue();
@@ -75,7 +75,7 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, currentUserId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, currentUserId);
         var result = await service.DeletePlannedActivityAsync(activity.Id);
 
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -90,7 +90,7 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
     public async Task RejectDeletingAPlannedActivityWithoutAUser()
     {
         await using var dbContext = fixture.CreateContext();
-        var service = new DayPlanningService(
+        var service = new PlannedActivityService(
             dbContext,
             new FakeSessionContextProvider(new ClaimsPrincipal()));
 

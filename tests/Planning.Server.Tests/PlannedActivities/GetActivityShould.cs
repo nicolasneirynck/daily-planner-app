@@ -1,8 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Ardalis.Result;
+using Planning.Server.Tests.DayPlanning;
 
-namespace Planning.Server.Tests.DayPlanning;
+namespace Planning.Server.Tests.PlannedActivities;
 
 [Collection("DayPlanningServer")]
 public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
@@ -10,7 +11,7 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
     [Fact]
     public async Task ReturnActivityDetails()
     {
-        app.DayPlanningService.GetActivityOverride = null;
+        app.PlannedActivityService.GetActivityOverride = null;
 
         using var client = app.CreateClient();
         client.DefaultRequestHeaders.Add(
@@ -22,7 +23,7 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.ShouldBe(
             "application/json");
-        app.DayPlanningService.RequestedActivityId.ShouldBe(42);
+        app.PlannedActivityService.RequestedActivityId.ShouldBe(42);
 
         using var body = JsonDocument.Parse(
             await response.Content.ReadAsStringAsync());
@@ -43,7 +44,7 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
     [Fact]
     public async Task ReturnNotFoundWhenTheServiceCannotFindTheActivity()
     {
-        app.DayPlanningService.GetActivityOverride = _ =>
+        app.PlannedActivityService.GetActivityOverride = _ =>
             Result<Planning.Shared.DayPlanning.PlannedActivityDetailsDto>
                 .NotFound();
 

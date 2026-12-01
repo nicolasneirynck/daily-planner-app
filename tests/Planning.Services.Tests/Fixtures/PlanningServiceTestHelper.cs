@@ -3,18 +3,28 @@ using Microsoft.AspNetCore.Identity;
 using Planning.Domain.TimeBlocks;
 using Planning.Persistence;
 using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Services.Tests.Fakers;
 
-namespace Planning.Services.Tests.DayPlanning;
+namespace Planning.Services.Tests.Fixtures;
 
-internal static class DayPlanningServiceTestHelper
+internal static class PlanningServiceTestHelper
 {
-    internal static DayPlanningService CreateAuthenticatedService(
+    internal static DayPlanningService CreateAuthenticatedDayPlanningService(
         ApplicationDbContext dbContext, string userId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, userId)], "test"));
         return new DayPlanningService(
+            dbContext, new FakeSessionContextProvider(user));
+    }
+
+    internal static PlannedActivityService CreateAuthenticatedPlannedActivityService(
+        ApplicationDbContext dbContext, string userId)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, userId)], "test"));
+        return new PlannedActivityService(
             dbContext, new FakeSessionContextProvider(user));
     }
 

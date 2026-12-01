@@ -1,9 +1,9 @@
-using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
 using Planning.Shared.DayPlanning;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
-public class Update(IDayPlanningService dayPlanningService)
+public class Update(IPlannedActivityService plannedActivityService)
     : Endpoint<UpdatePlannedActivityRequest, Result>
 {
     public override void Configure()
@@ -16,6 +16,6 @@ public class Update(IDayPlanningService dayPlanningService)
         UpdatePlannedActivityRequest request, CancellationToken ct)
     {
         var activityId = Route<int>("activityId");
-        return dayPlanningService.UpdateActivityAsync(activityId, request, ct);
+        return plannedActivityService.UpdateActivityAsync(activityId, request, ct);
     }
 }

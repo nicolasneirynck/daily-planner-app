@@ -2,7 +2,7 @@ using FluentValidation;
 using Planning.Domain.PlannedActivities;
 using Planning.Shared.DayPlanning;
 
-namespace Planning.Server.Endpoints.DayPlanning;
+namespace Planning.Server.Endpoints.PlannedActivities;
 
 public sealed class UpdatePlannedActivityValidator
     : AbstractValidator<UpdatePlannedActivityRequest>

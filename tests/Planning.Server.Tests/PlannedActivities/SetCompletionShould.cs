@@ -1,14 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using Planning.Server.Tests.DayPlanning;
 
-namespace Planning.Server.Tests.DayPlanning;
+namespace Planning.Server.Tests.PlannedActivities;
 
 // [Collection("DayPlanningServer")] zet SetCompletionShould, CreateShould en GetShould in dezelfde xUnit-testcollectie.
 // xUnit voert die testklassen daardoor niet tegelijk uit.
 [Collection("DayPlanningServer")]
 /* DayPlanningApp is de testversie van de server.
     De test kan er met app.CreateClient() echte HTTP-verzoeken naartoe sturen, zonder de applicatie apart op te starten. 
-    In die testserver wordt de echte dagplanningservice vervangen door RecordingDayPlanningService, 
+    In die testserver wordt de echte geplande-activiteitservice vervangen door RecordingPlannedActivityService, 
     zodat je kunt controleren welke waarden het endpoint doorgeeft.
    
    IClassFixture<DayPlanningApp> vertelt xUnit om één DayPlanningApp te maken en te delen tussen de tests in deze klasse. Via SetCompletionShould(DayPlanningApp app) krijgt de testklasse die instantie.*/
@@ -32,8 +33,8 @@ public class SetCompletionShould(DayPlanningApp app) : IClassFixture<DayPlanning
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
         response.Content.Headers.ContentType.ShouldBeNull();
-        app.DayPlanningService.UpdatedActivityId.ShouldBe(42);
-        app.DayPlanningService.UpdatedIsCompleted.ShouldBe(isCompleted);
+        app.PlannedActivityService.UpdatedActivityId.ShouldBe(42);
+        app.PlannedActivityService.UpdatedIsCompleted.ShouldBe(isCompleted);
     }
 
     [Fact]

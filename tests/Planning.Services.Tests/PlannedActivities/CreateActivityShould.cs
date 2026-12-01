@@ -2,11 +2,11 @@ using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using Planning.Services.Tests.Fixtures;
 using Planning.Shared.DayPlanning;
-using static Planning.Services.Tests.DayPlanning.DayPlanningServiceTestHelper;
+using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
-namespace Planning.Services.Tests.DayPlanning;
+namespace Planning.Services.Tests.PlannedActivities;
 
-[Collection("DayPlanningService")]
+[Collection("PlanningDatabase")]
 public class CreateActivityShould(PostgreSqlFixture fixture)
 {
     [Theory]
@@ -19,7 +19,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest
@@ -44,7 +44,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest
@@ -73,7 +73,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
         var otherUserBlocks =
             await AddUserWithTimeBlocksAsync(dbContext, otherUserId);
 
-        var service = CreateAuthenticatedService(dbContext, currentUserId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, currentUserId);
 
         var result = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest
@@ -96,7 +96,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var createResult = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest
@@ -111,7 +111,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
         createResult.Value.IsImportant.ShouldBeFalse();
 
         await using var reopenedContext = fixture.CreateContext();
-        var reopenedService = CreateAuthenticatedService(
+        var reopenedService = CreateAuthenticatedDayPlanningService(
             reopenedContext, userId);
         var dayResult = await reopenedService.GetDayAsync(date);
 
@@ -134,7 +134,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var createResult = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest
@@ -151,7 +151,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
         createResult.Value.IsImportant.ShouldBeTrue();
 
         await using var reopenedContext = fixture.CreateContext();
-        var reopenedService = CreateAuthenticatedService(reopenedContext, userId);
+        var reopenedService = CreateAuthenticatedDayPlanningService(reopenedContext, userId);
         var dayResult = await reopenedService.GetDayAsync(date);
 
         dayResult.IsSuccess.ShouldBeTrue();
@@ -170,7 +170,7 @@ public class CreateActivityShould(PostgreSqlFixture fixture)
 
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.CreateActivityAsync(
             new CreatePlannedActivityRequest

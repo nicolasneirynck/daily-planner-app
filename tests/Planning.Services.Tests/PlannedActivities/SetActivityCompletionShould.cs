@@ -2,11 +2,11 @@ using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using Planning.Domain.PlannedActivities;
 using Planning.Services.Tests.Fixtures;
-using static Planning.Services.Tests.DayPlanning.DayPlanningServiceTestHelper;
+using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
-namespace Planning.Services.Tests.DayPlanning;
+namespace Planning.Services.Tests.PlannedActivities;
 
-[Collection("DayPlanningService")]
+[Collection("PlanningDatabase")]
 public class SetActivityCompletionShould(PostgreSqlFixture fixture)
 {
     [Theory]
@@ -31,7 +31,7 @@ public class SetActivityCompletionShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
 
         var result = await service.SetActivityCompletionAsync(
             activity.Id, updatedStatus);
@@ -42,7 +42,7 @@ public class SetActivityCompletionShould(PostgreSqlFixture fixture)
          vergelijkbaar met een gebruiker die na markeren van een activiteit de pagina herlaadt,
          dezelfde dagplanning daarmee opnieuw opent. De applicatie haalt dan de status opnieuw uit de database op*/
         await using var reopenedContext = fixture.CreateContext();
-        var reopenedService = CreateAuthenticatedService(
+        var reopenedService = CreateAuthenticatedDayPlanningService(
             reopenedContext, userId);
         var day = await reopenedService.GetDayAsync(date);
 
@@ -71,7 +71,7 @@ public class SetActivityCompletionShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, currentUserId);
+        var service = CreateAuthenticatedPlannedActivityService(dbContext, currentUserId);
 
         var result = await service.SetActivityCompletionAsync(activity.Id, true);
 
