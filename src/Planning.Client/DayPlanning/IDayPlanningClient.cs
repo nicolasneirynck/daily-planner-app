@@ -1,5 +1,6 @@
 using Planning.Client.Http;
 using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Client.DayPlanning;
 

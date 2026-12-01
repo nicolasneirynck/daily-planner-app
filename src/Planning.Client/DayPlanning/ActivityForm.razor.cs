@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using Planning.Client.Http;
 using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Serilog;
 
 namespace Planning.Client.DayPlanning;

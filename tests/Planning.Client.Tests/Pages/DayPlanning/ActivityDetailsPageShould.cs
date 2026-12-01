@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Planning.Client.DayPlanning;
 using Planning.Client.Http;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Shouldly;
 
 namespace Planning.Client.Pages;

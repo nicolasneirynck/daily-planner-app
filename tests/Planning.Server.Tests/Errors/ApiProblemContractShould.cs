@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Ardalis.Result;
 using Planning.Server.Tests.DayPlanning;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Tests.Errors;
 
@@ -98,7 +98,7 @@ public class ApiProblemContractShould(DayPlanningApp app) : IClassFixture<DayPla
     {
         // Arrange
         using var serviceErrorApp = new DayPlanningApp();
-        serviceErrorApp.DayPlanningService.CreateActivityOverride = _ =>
+        serviceErrorApp.PlannedActivityService.CreateActivityOverride = _ =>
             Result.Conflict("Internal planner state: secret"); // de service meldt een conflict, met een interne tekst die niet voor de gebruiker bedoeld is
 
         using var client = serviceErrorApp.CreateClient();
@@ -129,7 +129,7 @@ public class ApiProblemContractShould(DayPlanningApp app) : IClassFixture<DayPla
     {
         // Arrange
         using var failingApp = new DayPlanningApp();
-        failingApp.DayPlanningService.CreateActivityOverride = _ =>
+        failingApp.PlannedActivityService.CreateActivityOverride = _ =>
             throw new InvalidOperationException("Secret database connection details");
 
         using var client = failingApp.CreateClient();

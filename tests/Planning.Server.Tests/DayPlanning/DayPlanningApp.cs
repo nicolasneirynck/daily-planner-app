@@ -6,12 +6,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Planning.Services.DayPlanning;
+using Planning.Services.PlannedActivities;
+using Planning.Server.Tests.PlannedActivities;
 
 namespace Planning.Server.Tests.DayPlanning;
 
 public sealed class DayPlanningApp : WebApplicationFactory<Program>
 {
     public RecordingDayPlanningService DayPlanningService { get; } = new();
+    public RecordingPlannedActivityService PlannedActivityService { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -29,6 +32,8 @@ public sealed class DayPlanningApp : WebApplicationFactory<Program>
         {
             services.RemoveAll<IDayPlanningService>();
             services.AddSingleton<IDayPlanningService>(DayPlanningService);
+            services.RemoveAll<IPlannedActivityService>();
+            services.AddSingleton<IPlannedActivityService>(PlannedActivityService);
 
             services.AddAuthentication(options =>
             {

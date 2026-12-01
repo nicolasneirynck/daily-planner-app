@@ -1,15 +1,14 @@
 using System.Security.Claims;
 using Ardalis.Result;
-using Microsoft.EntityFrameworkCore;
 using Planning.Domain.PlannedActivities;
 using Planning.Services.DayPlanning;
 using Planning.Services.Tests.Fakers;
 using Planning.Services.Tests.Fixtures;
-using static Planning.Services.Tests.DayPlanning.DayPlanningServiceTestHelper;
+using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
 namespace Planning.Services.Tests.DayPlanning;
 
-[Collection("DayPlanningService")]
+[Collection("PlanningDatabase")]
 public class GetDayShould(PostgreSqlFixture fixture)
 {
     [Fact]
@@ -22,7 +21,7 @@ public class GetDayShould(PostgreSqlFixture fixture)
         await using var dbContext = fixture.CreateContext();
         await AddUserWithTimeBlocksAsync(dbContext, userId);
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedDayPlanningService(dbContext, userId);
 
         // Act
         var result = await service.GetDayAsync(date);
@@ -73,7 +72,7 @@ public class GetDayShould(PostgreSqlFixture fixture)
             });
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedDayPlanningService(dbContext, userId);
 
         // Act
         var result = await service.GetDayAsync(date);
@@ -107,7 +106,7 @@ public class GetDayShould(PostgreSqlFixture fixture)
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedDayPlanningService(dbContext, userId);
 
         var result = await service.GetDayAsync(date);
 
@@ -155,7 +154,7 @@ public class GetDayShould(PostgreSqlFixture fixture)
             });
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, userId);
+        var service = CreateAuthenticatedDayPlanningService(dbContext, userId);
 
         // Act
         var result = await service.GetDayAsync(selectedDate);
@@ -201,7 +200,7 @@ public class GetDayShould(PostgreSqlFixture fixture)
             });
         await dbContext.SaveChangesAsync();
 
-        var service = CreateAuthenticatedService(dbContext, currentUserId);
+        var service = CreateAuthenticatedDayPlanningService(dbContext, currentUserId);
 
         // Act
         var result = await service.GetDayAsync(date);

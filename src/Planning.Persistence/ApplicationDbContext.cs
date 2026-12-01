@@ -21,6 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> opts) :
     public DbSet<Activity> Activities => Set<Activity>();
     public DbSet<TimeBlock> TimeBlocks => Set<TimeBlock>();
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
+    public DbSet<PlannedActivityStep> PlannedActivitySteps => Set<PlannedActivityStep>();
   
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -1,6 +1,6 @@
 using Bunit;
 using Planning.Client.DayPlanning;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Shouldly;
 
 namespace Planning.Client.Tests.DayPlanning;

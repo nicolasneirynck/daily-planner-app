@@ -1,3 +1,5 @@
+using Planning.Shared.PlannedActivities;
+
 namespace Planning.Shared.DayPlanning;
 
 public class TimeBlockDto
