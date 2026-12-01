@@ -1,6 +1,6 @@
 using FluentValidation;
 using Planning.Domain.PlannedActivities;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Endpoints.PlannedActivities;
 

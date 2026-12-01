@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Planning.Persistence;
 using Planning.Services.Identity;
 using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Planning.Shared.Identity;
 
 namespace Planning.Services.DayPlanning;

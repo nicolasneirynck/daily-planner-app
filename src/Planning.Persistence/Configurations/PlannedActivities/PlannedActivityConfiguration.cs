@@ -17,6 +17,13 @@ internal class PlannedActivityConfiguration : EntityConfiguration<PlannedActivit
         builder.Property(x => x.Description).HasColumnType("text");
         builder.Property(x => x.IsCompleted).HasDefaultValue(false);
         builder.Property(x => x.IsImportant).HasDefaultValue(false);
+        builder.Ignore(x => x.StepPlan);
+        builder.HasMany(x => x.Steps)
+            .WithOne()
+            .HasForeignKey(x => x.PlannedActivityId)
+            .OnDelete(DeleteBehavior.Cascade); // als PlannedActivity wordt verwijderd verwijdert de database ook de bijbehorende PlannedActivityStep-rijen
+        builder.Navigation(x => x.Steps)
+            .UsePropertyAccessMode(PropertyAccessMode.Field); // gebruik _steps ipv Steps. Want Steps geeft een alleen-lezen weergave van _steps terug. EF kan bij het laden van een activiteit de stappen aan de lijst toevoegen, terwijl andere code de lijst niet rechtstreeks kan wijzigen. EF omzeilt daarbij StepPlan.AddStep(...)
 
         builder.HasOne<IdentityUser>()
             .WithMany()

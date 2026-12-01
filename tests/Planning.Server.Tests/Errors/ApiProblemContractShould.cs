@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Ardalis.Result;
 using Planning.Server.Tests.DayPlanning;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Tests.Errors;
 

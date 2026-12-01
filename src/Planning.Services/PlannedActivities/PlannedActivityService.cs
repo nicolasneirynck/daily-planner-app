@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Planning.Domain.PlannedActivities;
 using Planning.Persistence;
 using Planning.Services.Identity;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Planning.Shared.Identity;
 
 namespace Planning.Services.PlannedActivities;
@@ -43,9 +43,62 @@ public class PlannedActivityService(
                 })
             .SingleOrDefaultAsync(ctx); // null, PlannedActivityDetailsDto of fout (bij meer dan 1 resultaat)
 
-        return activity is null
-            ? Result.NotFound("Planned activity was not found.")
-            : Result.Success(activity);
+        if (activity is null)
+            return Result.NotFound("Planned activity was not found.");
+
+        activity.Steps = await dbContext.PlannedActivitySteps
+            .AsNoTracking()
+            .Where(step => step.PlannedActivityId == activityId)
+            .OrderBy(step => step.SortOrder)
+            .Select(step => new PlannedActivityStepDto
+            {
+                Id = step.Id,
+                Name = step.Name,
+                SortOrder = step.SortOrder
+            })
+            .ToListAsync(ctx);
+
+        return Result.Success(activity);
+    }
+
+    public async Task<Result<PlannedActivityStepDto>> AddStepAsync(
+        int activityId, AddPlannedActivityStepRequest request,
+        CancellationToken ctx = default)
+    {
+        var userId = sessionContextProvider.User?.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Result<PlannedActivityStepDto>.Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.Name),
+                ErrorMessage = StepRules.NameRequiredMessage
+            });
+
+        if (request.Name.Length > StepRules.MaxNameLength)
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.Name),
+                ErrorMessage = StepRules.NameTooLongMessage
+            });
+
+        var activity = await dbContext.PlannedActivities
+            .Include(item => item.Steps)
+            .SingleOrDefaultAsync(item => item.Id == activityId && item.UserId == userId, ctx);
+
+        if (activity is null)
+            return Result.NotFound("Planned activity was not found.");
+
+        var step = activity.StepPlan.AddStep(request.Name);
+        await dbContext.SaveChangesAsync(ctx);
+
+        return Result.Success(new PlannedActivityStepDto
+        {
+            Id = step.Id,
+            Name = step.Name,
+            SortOrder = step.SortOrder
+        });
     }
 
     public async Task<Result<PlannedActivityDto>> CreateActivityAsync(

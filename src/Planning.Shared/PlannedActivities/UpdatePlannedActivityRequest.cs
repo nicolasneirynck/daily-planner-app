@@ -1,4 +1,4 @@
-namespace Planning.Shared.DayPlanning;
+namespace Planning.Shared.PlannedActivities;
 
 public class UpdatePlannedActivityRequest
 {

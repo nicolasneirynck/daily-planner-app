@@ -7,6 +7,7 @@ using NSubstitute;
 using Planning.Client.DayPlanning;
 using Planning.Client.Http;
 using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Shouldly;
 using static Planning.Client.Pages.DayPlanningTestData;
 

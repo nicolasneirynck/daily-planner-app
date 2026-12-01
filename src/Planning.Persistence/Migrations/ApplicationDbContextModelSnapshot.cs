@@ -342,6 +342,43 @@ namespace Planning.Persistence.Migrations
                     b.ToTable("PlannedActivity", (string)null);
                 });
 
+            modelBuilder.Entity("Planning.Domain.PlannedActivities.PlannedActivityStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("PlannedActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlannedActivityId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("PlannedActivityStep", (string)null);
+                });
+
             modelBuilder.Entity("Planning.Domain.TimeBlocks.TimeBlock", b =>
                 {
                     b.Property<int>("Id")
@@ -465,6 +502,15 @@ namespace Planning.Persistence.Migrations
                         .HasForeignKey("TimeBlockId", "UserId")
                         .HasPrincipalKey("Id", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Planning.Domain.PlannedActivities.PlannedActivityStep", b =>
+                {
+                    b.HasOne("Planning.Domain.PlannedActivities.PlannedActivity", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("PlannedActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

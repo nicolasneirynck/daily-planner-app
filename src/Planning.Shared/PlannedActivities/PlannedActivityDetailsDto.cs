@@ -1,4 +1,4 @@
-namespace Planning.Shared.DayPlanning;
+namespace Planning.Shared.PlannedActivities;
 
 public class PlannedActivityDetailsDto
 {
@@ -12,4 +12,5 @@ public class PlannedActivityDetailsDto
     public required TimeOnly EndTime { get; set; }
     public bool IsImportant { get; set; }
     public bool IsCompleted { get; set; }
+    public IReadOnlyList<PlannedActivityStepDto> Steps { get; set; } = [];
 }

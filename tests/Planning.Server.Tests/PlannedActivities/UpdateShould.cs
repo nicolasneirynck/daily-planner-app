@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Planning.Domain.PlannedActivities;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Planning.Server.Tests.DayPlanning;
 
 namespace Planning.Server.Tests.PlannedActivities;

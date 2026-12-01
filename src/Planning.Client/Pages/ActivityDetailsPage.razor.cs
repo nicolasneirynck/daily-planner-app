@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Planning.Client.DayPlanning;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using Serilog;
 
 namespace Planning.Client.Pages;

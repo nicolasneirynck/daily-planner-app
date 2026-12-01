@@ -1,5 +1,5 @@
 using Planning.Services.PlannedActivities;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Endpoints.PlannedActivities;
 

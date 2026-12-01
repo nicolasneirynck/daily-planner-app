@@ -2,6 +2,13 @@ namespace Planning.Domain.PlannedActivities;
 
 public class PlannedActivity : Entity
 {
+    private readonly List<PlannedActivityStep> _steps = [];
+
+    public PlannedActivity()
+    {
+        StepPlan = new StepPlan(_steps);
+    }
+
     private string _userId = string.Empty;
     public required string UserId
     {
@@ -44,4 +51,6 @@ public class PlannedActivity : Entity
     public required int TimeBlockId { get; set; }
     public bool IsCompleted { get; set; }
     public bool IsImportant { get; set; }
+    public StepPlan StepPlan { get; }
+    public IReadOnlyList<PlannedActivityStep> Steps => _steps.AsReadOnly();
 }

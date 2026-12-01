@@ -1,6 +1,6 @@
 using Ardalis.Result;
 using Planning.Services.PlannedActivities;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Tests.PlannedActivities;
 
@@ -35,6 +35,13 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
                     IsImportant = true,
                     IsCompleted = false
                 }));
+    }
+
+    public Task<Result<PlannedActivityStepDto>> AddStepAsync(
+        int activityId, AddPlannedActivityStepRequest request,
+        CancellationToken ctx = default)
+    {
+        return Task.FromResult(Result<PlannedActivityStepDto>.NotFound());
     }
 
     public Task<Result<PlannedActivityDto>> CreateActivityAsync(CreatePlannedActivityRequest request, CancellationToken ctx = default)

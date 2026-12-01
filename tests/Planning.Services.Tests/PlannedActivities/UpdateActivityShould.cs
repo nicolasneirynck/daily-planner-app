@@ -5,7 +5,7 @@ using Planning.Domain.PlannedActivities;
 using Planning.Services.PlannedActivities;
 using Planning.Services.Tests.Fakers;
 using Planning.Services.Tests.Fixtures;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
 namespace Planning.Services.Tests.PlannedActivities;

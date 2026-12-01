@@ -1,4 +1,4 @@
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Services.PlannedActivities;
 
@@ -6,6 +6,10 @@ public interface IPlannedActivityService
 {
     Task<Result<PlannedActivityDetailsDto>> GetActivityAsync(
         int activityId, CancellationToken ctx = default);
+
+    Task<Result<PlannedActivityStepDto>> AddStepAsync(
+        int activityId, AddPlannedActivityStepRequest request,
+        CancellationToken ctx = default);
 
     Task<Result<PlannedActivityDto>> CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx = default);

@@ -1,7 +1,7 @@
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using Planning.Services.Tests.Fixtures;
-using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
 namespace Planning.Services.Tests.PlannedActivities;

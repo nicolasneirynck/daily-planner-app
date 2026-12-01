@@ -45,7 +45,7 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
     public async Task ReturnNotFoundWhenTheServiceCannotFindTheActivity()
     {
         app.PlannedActivityService.GetActivityOverride = _ =>
-            Result<Planning.Shared.DayPlanning.PlannedActivityDetailsDto>
+            Result<Planning.Shared.PlannedActivities.PlannedActivityDetailsDto>
                 .NotFound();
 
         using var client = app.CreateClient();

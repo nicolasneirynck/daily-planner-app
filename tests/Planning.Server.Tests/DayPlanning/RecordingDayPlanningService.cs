@@ -1,6 +1,7 @@
 using Ardalis.Result;
 using Planning.Services.DayPlanning;
 using Planning.Shared.DayPlanning;
+using Planning.Shared.PlannedActivities;
 
 namespace Planning.Server.Tests.DayPlanning;
 
