@@ -14,7 +14,7 @@ public class DayPlanningApiClientShould
     public async Task ReadDayThroughClientInterface()
     {
         // Arrange
-        using var client = new HttpClient(new StubHandler(request =>
+        using var httpClient = new HttpClient(new StubHandler(request =>
         {
             request.RequestUri!.AbsolutePath
                 .ShouldBe("/api/day-planning/2026-11-14");
@@ -35,10 +35,10 @@ public class DayPlanningApiClientShould
         {
             BaseAddress = new Uri("https://example.test")
         };
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
 
         // Act
-        var result = await service.GetDayAsync(new DateOnly(2026, 11, 14));
+        var result = await apiClient.GetDayAsync(new DateOnly(2026, 11, 14));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -51,7 +51,7 @@ public class DayPlanningApiClientShould
     public async Task ReadActivityThroughClientInterface()
     {
         // Arrange
-        using var client = new HttpClient(new StubHandler(request =>
+        using var httpClient = new HttpClient(new StubHandler(request =>
         {
             request.Method.ShouldBe(HttpMethod.Get);
             request.RequestUri!.AbsolutePath
@@ -81,10 +81,10 @@ public class DayPlanningApiClientShould
         {
             BaseAddress = new Uri("https://example.test")
         };
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
 
         // Act
-        var result = await service.GetActivityAsync(42);
+        var result = await apiClient.GetActivityAsync(42);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -97,11 +97,61 @@ public class DayPlanningApiClientShould
     }
 
     [Fact]
+    public async Task AddStepThroughClientInterface()
+    {
+        // Arrange
+        HttpRequestMessage? sentRequest = null; // bewaart straks het HTTP-verzoek
+        
+        using var httpClient = new HttpClient(new StubHandler(request => // stubhandler onderschept het verzoek en geeft een nagebootst antwoord terug
+        {
+            sentRequest = request;
+            return new HttpResponseMessage(HttpStatusCode.Created)
+            {
+                Content = new StringContent(
+                    """
+                    {
+                      "id": 7,
+                      "name": "Gather notes",
+                      "sortOrder": 1
+                    }
+                    """,
+                    Encoding.UTF8,
+                    "application/json")
+            };
+        }))
+        {
+            BaseAddress = new Uri("https://example.test") // vult het basisadres aan bij een relatief pad
+        };
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient); // gebruikt de echte DayPlanningApiClient maar met nagebootste HTTP verbinding
+
+        // Act
+        var result = await apiClient.AddStepAsync(42,
+            new AddPlannedActivityStepRequest { Name = "Gather notes" });
+
+        // Assert
+        sentRequest.ShouldNotBeNull();
+        sentRequest.Method.ShouldBe(HttpMethod.Post);
+        sentRequest.RequestUri!.AbsolutePath
+            .ShouldBe("/api/day-planning/activities/42/steps");
+        var body = await sentRequest.Content!
+            .ReadFromJsonAsync<AddPlannedActivityStepRequest>();
+        body.ShouldNotBeNull();
+        body.Name.ShouldBe("Gather notes");
+
+        result.IsSuccess.ShouldBeTrue();
+        result.StatusCode.ShouldBe(HttpStatusCode.Created);
+        result.Value.ShouldNotBeNull();
+        result.Value.Id.ShouldBe(7);
+        result.Value.Name.ShouldBe("Gather notes");
+        result.Value.SortOrder.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task UpdateActivityThroughClientInterface()
     {
         // Arrange
         HttpRequestMessage? sentRequest = null;
-        using var client = new HttpClient(new StubHandler(request =>
+        using var httpClient = new HttpClient(new StubHandler(request =>
         {
             sentRequest = request;
             return new HttpResponseMessage(HttpStatusCode.NoContent);
@@ -109,7 +159,7 @@ public class DayPlanningApiClientShould
         {
             BaseAddress = new Uri("https://example.test")
         };
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
         var update = new UpdatePlannedActivityRequest
         {
             Date = new DateOnly(2026, 11, 24),
@@ -120,7 +170,7 @@ public class DayPlanningApiClientShould
         };
 
         // Act
-        var result = await service.UpdateActivityAsync(42, update);
+        var result = await apiClient.UpdateActivityAsync(42, update);
 
         // Assert
         sentRequest.ShouldNotBeNull();
@@ -158,7 +208,7 @@ public class DayPlanningApiClientShould
             }
             """;
 
-        using var client = new HttpClient(new StubHandler(_ => // using var client ruimt de HttpClient na afloop op. -> betekent dat C# aan het einde van de huidige methode automatisch client.Dispose() -> “Opruimen” betekent hier dat de client zijn gebruikte middelen vrijgeeft;
+        using var httpClient = new HttpClient(new StubHandler(_ => // using var httpClient ruimt de HttpClient na afloop op. -> betekent dat C# aan het einde van de huidige methode automatisch httpClient.Dispose() -> “Opruimen” betekent hier dat de HTTP-client zijn gebruikte middelen vrijgeeft;
             new HttpResponseMessage(HttpStatusCode.BadRequest)
             {
                 Content = new StringContent(
@@ -169,7 +219,7 @@ public class DayPlanningApiClientShould
         };
         /*
          * Dit is een object initializer: tussen de accolades { ... } stel je direct na het maken van de HttpClient een eigenschap in.
-           using var client = new HttpClient(handler)
+           using var httpClient = new HttpClient(handler)
            {
                BaseAddress = new Uri("https://example.test")
            };
@@ -177,10 +227,10 @@ public class DayPlanningApiClientShould
            BaseAddress is het basisadres voor relatieve verzoeken. Als de geteste code bijvoorbeeld /api/day-planning opvraagt,
            kan HttpClient daar https://example.test/api/day-planning van maken.
          */
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
 
         // Act
-        var result = await service.CreateActivityAsync(
+        var result = await apiClient.CreateActivityAsync(
             new CreatePlannedActivityRequest
             {
                 Date = new DateOnly(2026, 11, 14),
@@ -211,7 +261,7 @@ public class DayPlanningApiClientShould
             }
             """;
 
-        using var client = new HttpClient(new StubHandler(_ =>
+        using var httpClient = new HttpClient(new StubHandler(_ =>
             new HttpResponseMessage(HttpStatusCode.Conflict)
             {
                 Content = new StringContent(
@@ -220,10 +270,10 @@ public class DayPlanningApiClientShould
         {
             BaseAddress = new Uri("https://example.test")
         };
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
 
         // Act
-        var result = await service.CreateActivityAsync(
+        var result = await apiClient.CreateActivityAsync(
             new CreatePlannedActivityRequest
             {
                 Date = new DateOnly(2026, 11, 14),
@@ -243,15 +293,15 @@ public class DayPlanningApiClientShould
     public async Task KeepNoContentSuccessWithoutReadingABody()
     {
         // Arrange
-        using var client = new HttpClient(new StubHandler(_ =>
+        using var httpClient = new HttpClient(new StubHandler(_ =>
             new HttpResponseMessage(HttpStatusCode.NoContent)))
         {
             BaseAddress = new Uri("https://example.test")
         };
-        IDayPlanningClient service = new DayPlanningApiClient(client);
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
 
         // Act
-        var result = await service.DeletePlannedActivityAsync(42);
+        var result = await apiClient.DeletePlannedActivityAsync(42);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -271,7 +321,7 @@ public class DayPlanningApiClientShould
              Bijvoorbeeld:
                var handler = new StubHandler(_ =>
                    new HttpResponseMessage(HttpStatusCode.BadRequest));
-               var client = new HttpClient(handler);
-               Elk verzoek via deze client krijgt dan een 400 Bad Request terug.*/
+               var httpClient = new HttpClient(handler);
+               Elk verzoek via deze httpClient krijgt dan een 400 Bad Request terug.*/
     }
 }

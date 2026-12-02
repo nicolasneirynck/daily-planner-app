@@ -1,4 +1,5 @@
 using Bunit;
+using NSubstitute;
 using Planning.Client.DayPlanning;
 using Planning.Shared.PlannedActivities;
 using Shouldly;
@@ -7,6 +8,9 @@ namespace Planning.Client.Tests.DayPlanning;
 
 public class PlannedActivityDetailsShould : BunitContext
 {
+    public PlannedActivityDetailsShould() =>
+        Services.AddSingleton(Substitute.For<IDayPlanningClient>());
+
     [Fact]
     public void ShowCompleteActivityDetailsWithoutInputFields()
     {

@@ -156,6 +156,57 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
+    public async Task KeepAddedStepsInOrderAfterReopeningMobileActivity()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        const string firstStep = "Put on walking shoes";
+        const string secondStep = "Fill water bottle";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today);
+        
+        await Page.SetViewportSizeAsync(390, 844);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+        
+        var stepPlan = Page.GetByRole(AriaRole.Region, new() { Name = "Stappenplan" });
+        await Expect(stepPlan.GetByTestId("step-count"))
+            .ToHaveTextAsync("Nog geen stappen");
+
+        // Act: save each step separately
+        foreach (var stepName in new[] { firstStep, secondStep })
+        {
+            await stepPlan.GetByTestId("add-step-button").ClickAsync();
+            await stepPlan.GetByTestId("step-name").FillAsync(stepName);
+            await Page.RunAndWaitForResponseAsync(
+                () => stepPlan.GetByTestId("save-step-button").ClickAsync(),
+                response => response.Request.Method == "POST"
+                            && response.Url.Contains("/api/day-planning/activities/")
+                            && response.Url.EndsWith("/steps")
+                            && response.Status == 201);
+        }
+
+        // Assert: both steps appear immediately in insertion order
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { firstStep, secondStep });
+
+        // Act: leave, reload, and reopen the activity
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        await Page.ReloadAsync();
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        // Assert: saved steps remain in the same order
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { firstStep, secondStep });
+    }
+
+    [Fact]
     public async Task KeepEditedActivityInDesktopDetailsAfterReload()
     {
         // Arrange

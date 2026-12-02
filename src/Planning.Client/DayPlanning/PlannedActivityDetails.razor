@@ -2,44 +2,43 @@
 @using Microsoft.AspNetCore.Components
 @using Planning.Shared.PlannedActivities
 
-<div class="activity-details-content">
-    <h2 data-testid="activity-detail-name">@Activity.Name</h2>
+<div class="activity-details-body">
+    <div class="activity-details-content">
+        <h2 data-testid="activity-detail-name">@Activity.Name</h2>
 
-    <div class="activity-details-meta">
-        <p class="activity-detail-row" data-testid="activity-detail-date">
-            <span class="lucide-icon icon-calendar-days"
-                  role="img" aria-label="Datum"></span>
-            <span>@FormatDisplayDate(Activity.Date, CompactDate)</span>
-        </p>
-        <p class="activity-detail-row" data-testid="activity-detail-time-block">
-            <span class="lucide-icon icon-clock-3"
-                  role="img" aria-label="Tijdsblok"></span>
-            <span>@Activity.TimeBlockName</span>
-        </p>
+        <div class="activity-details-meta">
+            <p class="activity-detail-row" data-testid="activity-detail-date">
+                <span class="lucide-icon icon-calendar-days"
+                      role="img" aria-label="Datum"></span>
+                <span>@FormatDisplayDate(Activity.Date, CompactDate)</span>
+            </p>
+            <p class="activity-detail-row" data-testid="activity-detail-time-block">
+                <span class="lucide-icon icon-clock-3"
+                      role="img" aria-label="Tijdsblok"></span>
+                <span>@Activity.TimeBlockName</span>
+            </p>
+        </div>
+
+        @if (Activity.IsImportant)
+        {
+            <p class="activity-detail-row activity-detail-importance"
+               data-testid="activity-detail-importance">
+                <span class="lucide-icon icon-flag-filled" aria-hidden="true"></span>
+                <span>Belangrijk</span>
+            </p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Activity.Description))
+        {
+            <section class="activity-details-description">
+                <h3>Beschrijving</h3>
+                <p data-testid="activity-detail-description">@Activity.Description</p>
+            </section>
+        }
     </div>
 
-    @if (Activity.IsImportant)
-    {
-        <p class="activity-detail-row activity-detail-importance"
-           data-testid="activity-detail-importance">
-            <span class="lucide-icon icon-flag-filled" aria-hidden="true"></span>
-            <span>Belangrijk</span>
-        </p>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(Activity.Description))
-    {
-        <section class="activity-details-description">
-            <h3>Beschrijving</h3>
-            <p data-testid="activity-detail-description">@Activity.Description</p>
-        </section>
-    }
-</div>
-
-@if (ShowSteps)
-{
     <PlannedActivitySteps Activity="Activity" />
-}
+</div>
 
 <footer class="activity-details-actions">
     @if (CompletionError)
@@ -69,9 +68,6 @@
 @code {
     [Parameter, EditorRequired]
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
-
-    [Parameter]
-    public bool ShowSteps { get; set; }
 
     [Parameter]
     public bool CompactDate { get; set; }
