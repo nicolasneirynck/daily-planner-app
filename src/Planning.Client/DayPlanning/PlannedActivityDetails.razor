@@ -5,6 +5,19 @@
 <div class="activity-details-content">
     <h2 data-testid="activity-detail-name">@Activity.Name</h2>
 
+    <div class="activity-details-meta">
+        <p class="activity-detail-row" data-testid="activity-detail-date">
+            <span class="lucide-icon icon-calendar-days"
+                  role="img" aria-label="Datum"></span>
+            <span>@FormatDisplayDate(Activity.Date, CompactDate)</span>
+        </p>
+        <p class="activity-detail-row" data-testid="activity-detail-time-block">
+            <span class="lucide-icon icon-clock-3"
+                  role="img" aria-label="Tijdsblok"></span>
+            <span>@Activity.TimeBlockName</span>
+        </p>
+    </div>
+
     @if (Activity.IsImportant)
     {
         <p class="activity-detail-row activity-detail-importance"
@@ -14,17 +27,6 @@
         </p>
     }
 
-    <p class="activity-detail-row" data-testid="activity-detail-date">
-        <span class="lucide-icon icon-calendar-days"
-              role="img" aria-label="Datum"></span>
-        <span>@FormatDate(Activity.Date)</span>
-    </p>
-    <p class="activity-detail-row" data-testid="activity-detail-time-block">
-        <span class="lucide-icon icon-clock-3"
-              role="img" aria-label="Tijdsblok"></span>
-        <span>@Activity.TimeBlockName</span>
-    </p>
-
     @if (!string.IsNullOrWhiteSpace(Activity.Description))
     {
         <section class="activity-details-description">
@@ -33,6 +35,11 @@
         </section>
     }
 </div>
+
+@if (ShowSteps)
+{
+    <PlannedActivitySteps Activity="Activity" />
+}
 
 <footer class="activity-details-actions">
     @if (CompletionError)
@@ -64,6 +71,12 @@
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 
     [Parameter]
+    public bool ShowSteps { get; set; }
+
+    [Parameter]
+    public bool CompactDate { get; set; }
+
+    [Parameter]
     public EventCallback OnToggleCompletion { get; set; }
 
     [Parameter]
@@ -74,6 +87,19 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    private static string FormatDisplayDate(DateOnly date, bool compactDate)
+    {
+        if (compactDate)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (date == today.AddDays(-1)) return "Gisteren";
+            if (date == today) return "Vandaag";
+            if (date == today.AddDays(1)) return "Morgen";
+        }
+
+        return FormatDate(date);
+    }
 
     private static string FormatDate(DateOnly date)
     {

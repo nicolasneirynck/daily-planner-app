@@ -31,6 +31,8 @@ else if (_details is not null)
             </button>
         </header>
         <PlannedActivityDetails Activity="_details"
+                                CompactDate="true"
+                                ShowSteps="true"
                                 OnToggleCompletion="ToggleCompletionAsync"
                                 CompletionUpdating="_isUpdatingCompletion"
                                 CompletionError="_completionError"

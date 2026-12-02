@@ -49,13 +49,12 @@ public class PlannedActivityStepsShould : BunitContext
 
         // Assert
         cut.Find("[data-testid='step-count']").TextContent.ShouldContain("3 stappen");
-        cut.FindAll("[data-testid='step-item']")
-            .Select(item => item.TextContent.Trim())
-            .ShouldBe([
-                "1 Clear the counter",
-                "2 Take out the trash",
-                "3 Sweep the floor"
-            ]);
+        cut.FindAll("[data-testid='step-number']")
+            .Select(number => number.TextContent.Trim())
+            .ShouldBe(["1", "2", "3"]);
+        cut.FindAll("[data-testid='step-name-text']")
+            .Select(name => name.TextContent.Trim())
+            .ShouldBe(["Clear the counter", "Take out the trash", "Sweep the floor"]);
         cut.FindAll("[data-testid='empty-steps']").ShouldBeEmpty();
     }
 
@@ -71,8 +70,8 @@ public class PlannedActivityStepsShould : BunitContext
 
         // Act
         cut.Find("[data-testid='add-step-button']").Click();
-        cut.Find("[data-testid='step-name']").Change(name);
-        cut.Find("[data-testid='save-step-button']").Click();
+        cut.Find("[data-testid='step-name']").Input(name);
+        cut.Find("form.step-plan-form").Submit();
 
         // Assert
         cut.Find("[data-testid='step-name-error']").TextContent
@@ -94,8 +93,8 @@ public class PlannedActivityStepsShould : BunitContext
 
         // Act
         cut.Find("[data-testid='add-step-button']").Click();
-        cut.Find("[data-testid='step-name']").Change(new string('a', 251));
-        cut.Find("[data-testid='save-step-button']").Click();
+        cut.Find("[data-testid='step-name']").Input(new string('a', 251));
+        cut.Find("form.step-plan-form").Submit();
 
         // Assert
         cut.Find("[data-testid='step-name-error']").TextContent
@@ -113,16 +112,16 @@ public class PlannedActivityStepsShould : BunitContext
         var name = new string('a', 250);
         client.AddStepAsync(101, Arg.Any<AddPlannedActivityStepRequest>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new ClientResult<PlannedActivityStepDto>(
+            .Returns(Task.FromResult(new ClientResult<PlannedActivityStepDto>(
                 HttpStatusCode.Created,
-                new PlannedActivityStepDto { Id = 21, Name = name, SortOrder = 0 }));
+                new PlannedActivityStepDto { Id = 21, Name = name, SortOrder = 0 })));
         var cut = Render<PlannedActivitySteps>(parameters => parameters
             .Add(component => component.Activity, ActivityWithoutSteps()));
 
         // Act
         cut.Find("[data-testid='add-step-button']").Click();
-        cut.Find("[data-testid='step-name']").Change(name);
-        cut.Find("[data-testid='save-step-button']").Click();
+        cut.Find("[data-testid='step-name']").Input(name);
+        cut.Find("form.step-plan-form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -144,15 +143,15 @@ public class PlannedActivityStepsShould : BunitContext
         var client = RegisterClient();
         client.AddStepAsync(101, Arg.Any<AddPlannedActivityStepRequest>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new ClientResult<PlannedActivityStepDto>(
-                HttpStatusCode.InternalServerError, null, "Save failed."));
+            .Returns(Task.FromResult(new ClientResult<PlannedActivityStepDto>(
+                HttpStatusCode.InternalServerError, null, "Save failed.")));
         var cut = Render<PlannedActivitySteps>(parameters => parameters
             .Add(component => component.Activity, ActivityWithoutSteps()));
 
         // Act
         cut.Find("[data-testid='add-step-button']").Click();
-        cut.Find("[data-testid='step-name']").Change("Clean the counter");
-        cut.Find("[data-testid='save-step-button']").Click();
+        cut.Find("[data-testid='step-name']").Input("Clean the counter");
+        cut.Find("form.step-plan-form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
