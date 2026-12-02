@@ -1,0 +1,235 @@
+.step-plan {
+    min-width: 0;
+    margin: 1rem 1.25rem;
+    padding: 1rem;
+    border-radius: 1.25rem;
+    background: #f7f0e9;
+    color: #192231;
+}
+
+.step-plan-header {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.step-plan-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--accent-coral);
+    fill: currentColor;
+}
+
+.step-plan-header h3,
+.step-plan-header p {
+    margin: 0;
+}
+
+.step-plan-header h3 {
+    font-size: 1.15rem;
+}
+
+.step-plan-header p {
+    margin-top: 0.2rem;
+    color: #53606d;
+}
+
+.step-plan-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.875rem;
+    background: var(--surface);
+    text-align: center;
+}
+
+.step-plan-empty img {
+    width: min(12rem, 75%);
+    height: auto;
+}
+
+.step-plan-empty strong {
+    font-size: 1.1rem;
+}
+
+.step-plan-empty p {
+    max-width: 16rem;
+    margin: 0.4rem 0 0;
+    color: #53606d;
+    line-height: 1.45;
+}
+
+.step-plan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.step-plan-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+.step-plan-number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 50%;
+    background: #dfc09b;
+    color: white;
+}
+
+.step-add-button,
+.step-plan-form-actions button {
+    min-height: 3rem;
+    border-radius: 0.7rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.step-add-button {
+    width: 100%;
+    border: 1px solid var(--accent-coral);
+    background: transparent;
+    color: #d94424;
+}
+
+.step-add-button-filled {
+    align-self: stretch;
+    margin-top: 0.8rem;
+    border: 0;
+    background: #dc6548;
+    color: white;
+}
+
+.step-add-button span {
+    margin-right: 0.4rem;
+    font-size: 1.4rem;
+    font-weight: 400;
+    vertical-align: middle;
+}
+
+.step-plan-form {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+    background: var(--surface);
+}
+
+.step-name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.step-name-field label {
+    font-weight: 600;
+}
+
+.step-plan-form input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.7rem;
+    background: white;
+    color: inherit;
+    font: inherit;
+}
+
+.step-plan-form input[aria-invalid="true"] {
+    border-color: var(--error-color);
+}
+
+.step-name-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-height: 1.25rem;
+    margin-top: 0.2rem;
+}
+
+.step-name-count {
+    margin: 0;
+    margin-left: auto;
+    color: #6b7280;
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.step-plan-form [role="alert"] {
+    margin: 0.35rem 0 0;
+    color: var(--error-color);
+}
+
+.step-name-meta [role="alert"] {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.step-plan-form [role="alert"] p {
+    margin: 0;
+}
+
+.step-plan-form-actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+}
+
+.step-plan-form-actions button {
+    padding: 0.6rem 0.75rem;
+}
+
+.step-cancel-button {
+    flex: 1;
+    border: 1px solid var(--card-border);
+    background: white;
+    color: #192231;
+}
+
+.step-save-button {
+    flex: 1.5;
+    border: 0;
+    background: #dc6548;
+    color: white;
+}
+
+.step-plan-form-actions button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.step-add-button:focus-visible,
+.step-plan-form button:focus-visible {
+    outline: 2px solid var(--accent-coral);
+    outline-offset: 2px;
+}
+
+.step-plan-form input:focus {
+    outline: 2px solid var(--accent-coral);
+    outline-offset: -2px;
+}
+
+.step-plan-form input[aria-invalid="true"]:focus {
+    outline-color: var(--error-color);
+}

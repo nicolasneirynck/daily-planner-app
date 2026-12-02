@@ -1,0 +1,117 @@
+@using Planning.Shared.PlannedActivities
+
+<section class="step-plan" aria-labelledby="step-plan-title">
+    <header class="step-plan-header">
+        <svg class="step-plan-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle cx="4" cy="7" r="2" /><circle cx="4" cy="16" r="2" /><circle cx="4" cy="25" r="2" />
+            <path d="M11 7h18M11 16h18M11 25h18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        
+        <div>
+            <h3 id="step-plan-title">Stappenplan</h3>
+            
+            <p data-testid="step-count" aria-live="polite">
+                @(_steps.Count == 0 ? "Nog geen stappen" : _steps.Count == 1 ? "1 stap" : $"{_steps.Count} stappen")
+            </p>
+        </div>
+    </header>
+
+    @if (_steps.Count == 0 && !_isEditing)
+    {
+        <div class="step-plan-empty" data-testid="empty-steps">
+            <img src="/images/empty-steps-illustration.svg" alt="" />
+            <strong>Maak beginnen makkelijker</strong>
+            <p>Verdeel je activiteit in kleine, haalbare stappen.</p>
+            <button type="button"
+                    class="step-add-button step-add-button-filled"
+                    data-testid="add-step-button"
+                    @ref="_addButton"
+                    @onclick="OpenEditor">
+                <span aria-hidden="true">＋</span>
+                Stap toevoegen
+            </button>
+        </div>
+    }
+    else if (_steps.Count > 0)
+    {
+        <ol class="step-plan-list" data-testid="step-list" role="list">
+            @for (var index = 0; index < _steps.Count; index++)
+            {
+                var step = _steps[index];
+                <li @key="step.Id" data-testid="step-item">
+                    <span class="step-plan-number" data-testid="step-number" aria-hidden="true">@(index + 1)</span>
+                    <span data-testid="step-name-text">@step.Name</span>
+                </li>
+            }
+        </ol>
+    }
+
+    @if (_isEditing)
+    {
+        <EditForm class="step-plan-form"
+                  EditContext="_editContext"
+                  OnValidSubmit="SaveStepAsync"
+                  OnInvalidSubmit="FocusInvalidNameAsync">
+            <DataAnnotationsValidator />
+            @{ var nameErrors = _editContext.GetValidationMessages(_nameField).ToArray(); }
+            <div class="step-name-field">
+                <label for="step-name">Nieuwe stap</label>
+                <input id="step-name"
+                       type="text"
+                       data-testid="step-name"
+                       @ref="_nameInput"
+                       maxlength="250"
+                       disabled="@_isSaving"
+                       aria-invalid="@(nameErrors.Length > 0 || _serverNameError is not null ? "true" : "false")"
+                       aria-describedby="@(_serverNameError is not null || nameErrors.Length > 0
+                                             ? "step-name-count step-name-error"
+                                             : "step-name-count")"
+                       @bind="_model.Name"
+                       @bind:event="oninput"
+                       @bind:after="HandleNameInput" />
+            </div>
+
+            <div class="step-name-meta">
+                @if (nameErrors.Length > 0 || _serverNameError is not null)
+                {
+                    <div id="step-name-error" data-testid="step-name-error" role="alert">
+                        @foreach (var error in nameErrors)
+                        {
+                            <p>@error</p>
+                        }
+                        @if (_serverNameError is not null)
+                        {
+                            <p>@_serverNameError</p>
+                        }
+                    </div>
+                }
+                <p id="step-name-count" class="step-name-count">@_model.Name.Length/250</p>
+            </div>
+
+            @if (_saveError is not null)
+            {
+                <p class="step-save-error" data-testid="step-save-error" role="alert">@_saveError</p>
+            }
+
+            <div class="step-plan-form-actions">
+                <button type="button" class="step-cancel-button" disabled="@_isSaving" @onclick="CloseEditor">
+                    Annuleren
+                </button>
+                <button type="submit" class="step-save-button" data-testid="save-step-button" disabled="@_isSaving">
+                    @(_isSaving ? "Opslaan..." : "Stap toevoegen")
+                </button>
+            </div>
+        </EditForm>
+    }
+    else if (_steps.Count > 0)
+    {
+        <button type="button"
+                class="step-add-button"
+                data-testid="add-step-button"
+                @ref="_addButton"
+                @onclick="OpenEditor">
+            <span aria-hidden="true">＋</span>
+            Stap toevoegen
+        </button>
+    }
+</section>

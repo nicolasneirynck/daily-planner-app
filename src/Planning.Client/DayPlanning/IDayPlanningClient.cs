@@ -11,6 +11,11 @@ public interface IDayPlanningClient
     Task<ClientResult<PlannedActivityDetailsDto>> GetActivityAsync(
         int activityId, CancellationToken ctx = default);
 
+    Task<ClientResult<PlannedActivityStepDto>> AddStepAsync(
+        int activityId,
+        AddPlannedActivityStepRequest request,
+        CancellationToken ctx = default);
+
     Task<ClientResult> CreateActivityAsync(CreatePlannedActivityRequest request, CancellationToken ctx = default);
 
     Task<ClientResult> UpdateActivityAsync(

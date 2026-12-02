@@ -10,7 +10,7 @@ using static Planning.Services.Tests.Fixtures.PlanningServiceTestHelper;
 
 namespace Planning.Services.Tests.PlannedActivities;
 
-[Collection("PlanningServices")]
+[Collection("PlanningDatabase")]
 public class AddStepShould(PostgreSqlFixture fixture)
 {
     [Theory]
@@ -23,6 +23,7 @@ public class AddStepShould(PostgreSqlFixture fixture)
         await using var dbContext = fixture.CreateContext();
         var activity = await AddActivityAsync(dbContext, userId);
         var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
+        var stepCountBefore = await dbContext.PlannedActivitySteps.CountAsync();
 
         var result = await service.AddStepAsync(activity.Id,
             new AddPlannedActivityStepRequest { Name = name! });
@@ -30,7 +31,7 @@ public class AddStepShould(PostgreSqlFixture fixture)
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ValidationErrors.Single().ErrorMessage
             .ShouldBe(StepRules.NameRequiredMessage);
-        (await dbContext.PlannedActivitySteps.AnyAsync()).ShouldBeFalse();
+        (await dbContext.PlannedActivitySteps.CountAsync()).ShouldBe(stepCountBefore);
     }
 
     [Fact]
@@ -40,6 +41,7 @@ public class AddStepShould(PostgreSqlFixture fixture)
         await using var dbContext = fixture.CreateContext();
         var activity = await AddActivityAsync(dbContext, userId);
         var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
+        var stepCountBefore = await dbContext.PlannedActivitySteps.CountAsync();
 
         var result = await service.AddStepAsync(activity.Id,
             new AddPlannedActivityStepRequest { Name = new string('a', 251) });
@@ -47,7 +49,7 @@ public class AddStepShould(PostgreSqlFixture fixture)
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ValidationErrors.Single().ErrorMessage
             .ShouldBe(StepRules.NameTooLongMessage);
-        (await dbContext.PlannedActivitySteps.AnyAsync()).ShouldBeFalse();
+        (await dbContext.PlannedActivitySteps.CountAsync()).ShouldBe(stepCountBefore);
     }
 
     [Fact]
@@ -57,12 +59,13 @@ public class AddStepShould(PostgreSqlFixture fixture)
         await using var dbContext = fixture.CreateContext();
         await AddUserWithTimeBlocksAsync(dbContext, userId);
         var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
+        var stepCountBefore = await dbContext.PlannedActivitySteps.CountAsync();
 
         var result = await service.AddStepAsync(int.MaxValue,
             new AddPlannedActivityStepRequest { Name = "Gather notes" });
 
         result.Status.ShouldBe(ResultStatus.NotFound);
-        (await dbContext.PlannedActivitySteps.AnyAsync()).ShouldBeFalse();
+        (await dbContext.PlannedActivitySteps.CountAsync()).ShouldBe(stepCountBefore);
     }
 
     [Fact]
@@ -74,12 +77,13 @@ public class AddStepShould(PostgreSqlFixture fixture)
         await AddUserWithTimeBlocksAsync(dbContext, currentUserId);
         var activity = await AddActivityAsync(dbContext, otherUserId);
         var service = CreateAuthenticatedPlannedActivityService(dbContext, currentUserId);
+        var stepCountBefore = await dbContext.PlannedActivitySteps.CountAsync();
 
         var result = await service.AddStepAsync(activity.Id,
             new AddPlannedActivityStepRequest { Name = "Gather notes" });
 
         result.Status.ShouldBe(ResultStatus.NotFound);
-        (await dbContext.PlannedActivitySteps.AnyAsync()).ShouldBeFalse();
+        (await dbContext.PlannedActivitySteps.CountAsync()).ShouldBe(stepCountBefore);
     }
 
     [Fact]

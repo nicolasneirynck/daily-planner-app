@@ -50,15 +50,126 @@
     height: 1.25rem;
 }
 
-.activity-details-dialog ::deep .activity-details-content {
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
 .activity-details-dialog ::deep .activity-details-actions {
     position: static;
     margin-top: 1.5rem;
     padding: 0;
     background: var(--surface);
+}
+
+@media (min-width: 769px) {
+    .activity-details-dialog[open] {
+        display: flex;
+        flex-direction: column;
+        width: min(800px, calc(100vw - 3rem));
+        max-height: 90dvh;
+        overflow: hidden;
+    }
+
+    .activity-details-dialog-header {
+        flex: none;
+    }
+
+    .activity-details-dialog ::deep .activity-details-body {
+        flex: 0 1 auto;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding-right: 0.25rem;
+    }
+
+    .activity-details-dialog ::deep .activity-details-content {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.875rem;
+        margin: 0;
+        padding: 0 0 1rem;
+        border-bottom: 1px solid var(--card-border);
+    }
+
+    .activity-details-dialog ::deep .activity-details-content h2 {
+        flex-basis: 100%;
+        margin-bottom: 0.75rem;
+    }
+
+    .activity-details-dialog ::deep .activity-details-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+    }
+
+    .activity-details-dialog ::deep .activity-details-meta .activity-detail-row,
+    .activity-details-dialog ::deep .activity-detail-importance {
+        margin: 0;
+        gap: 0.5rem;
+    }
+
+    .activity-details-dialog ::deep .activity-detail-time-block::before {
+        content: "·";
+        color: #53606d;
+    }
+
+    .activity-details-dialog ::deep .activity-details-description {
+        flex-basis: 100%;
+        margin-top: 1rem;
+    }
+
+    .activity-details-dialog ::deep .activity-details-description h3 {
+        display: block;
+    }
+
+    .activity-details-dialog ::deep .step-plan {
+        margin: 0.75rem 0 0;
+    }
+
+    .activity-details-dialog ::deep .step-plan-list li [data-testid="step-name-text"] {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-details-dialog ::deep .step-plan-empty {
+        display: grid;
+        grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+        column-gap: 0.75rem;
+        text-align: left;
+    }
+
+    .activity-details-dialog ::deep .step-plan-empty img {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        width: 100%;
+    }
+
+    .activity-details-dialog ::deep .step-plan-empty strong,
+    .activity-details-dialog ::deep .step-plan-empty p,
+    .activity-details-dialog ::deep .step-plan-empty button {
+        grid-column: 2;
+    }
+
+    .activity-details-dialog ::deep .step-plan-empty p {
+        max-width: none;
+    }
+
+    .activity-details-dialog ::deep .step-plan-empty button {
+        margin-top: 0.5rem;
+    }
+
+    .activity-details-dialog ::deep .activity-details-actions {
+        flex: none;
+        margin-top: 0.75rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--card-border);
+    }
+
+    .activity-details-dialog ::deep .activity-details-actions button {
+        max-width: 34rem;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .activity-details-dialog ::deep .activity-detail-delete-button {
+        border-top: 0;
+    }
 }
