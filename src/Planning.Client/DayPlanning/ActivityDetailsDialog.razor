@@ -25,7 +25,8 @@
                             OnToggleCompletion="OnToggleCompletion"
                             CompletionUpdating="CompletionUpdating"
                             CompletionError="CompletionError"
-                            OnDelete="OnDelete" />
+                            OnDelete="OnDelete"
+                            OnStepCountChanged="OnStepCountChanged" />
 </dialog>
 
 @code {
@@ -49,6 +50,9 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
 
     private ElementReference _dialog;
     private IJSObjectReference? _module;

@@ -26,15 +26,13 @@ public class TimeBlockCardStepsShould : BunitContext
 
         // Assert
         var rows = cut.FindAll("[data-testid='planned-activity-row']");
-        rows[0].QuerySelectorAll("[data-testid='step-preview-toggle']").Length.ShouldBe(1);
-        rows[1].QuerySelectorAll("[data-testid='step-preview-toggle']").ShouldBeEmpty();
+        rows[0].QuerySelectorAll("[data-testid='day-planning-step-plan-toggle']").Length.ShouldBe(1);
+        rows[1].QuerySelectorAll("[data-testid='day-planning-step-plan-toggle']").ShouldBeEmpty();
 
-        var toggle = cut.Find("[data-testid='step-preview-toggle']");
-        toggle.TextContent.ShouldContain("2 stappen bekijken");
+        var toggle = cut.Find("[data-testid='day-planning-step-plan-toggle']");
+        toggle.TextContent.Trim().ShouldBe("2 stappen");
         toggle.GetAttribute("aria-expanded").ShouldBe("false");
-        string.IsNullOrWhiteSpace(toggle.GetAttribute("aria-controls"))
-            .ShouldBeFalse();
-        cut.Find($"#{toggle.GetAttribute("aria-controls")}")
+        cut.Find("[data-testid='day-planning-step-plan-panel']")
             .HasAttribute("hidden").ShouldBeTrue();
         _ = client.DidNotReceive().GetActivityAsync(
             Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -53,7 +51,7 @@ public class TimeBlockCardStepsShould : BunitContext
             .Add(card => card.Block, MorningBlock(
                 new PlannedActivityDto { Id = 101, Name = "Clean the kitchen", StepCount = 2 }))
             .Add(card => card.SelectedDate, DateOnly.FromDateTime(DateTime.Today)));
-        var toggle = cut.Find("[data-testid='step-preview-toggle']");
+        var toggle = cut.Find("[data-testid='day-planning-step-plan-toggle']");
 
         // Act
         toggle.Click();
@@ -61,24 +59,24 @@ public class TimeBlockCardStepsShould : BunitContext
         // Assert
         cut.WaitForAssertion(() =>
         {
-            var expandedToggle = cut.Find("[data-testid='step-preview-toggle']");
+            var expandedToggle = cut.Find("[data-testid='day-planning-step-plan-toggle']");
             expandedToggle.GetAttribute("aria-expanded").ShouldBe("true");
-            expandedToggle.TextContent.ShouldContain("2 stappen verbergen");
-            var panel = cut.Find($"#{expandedToggle.GetAttribute("aria-controls")}");
+            expandedToggle.TextContent.Trim().ShouldBe("2 stappen");
+            var panel = cut.Find("[data-testid='day-planning-step-plan-panel']");
             panel.HasAttribute("hidden").ShouldBeFalse();
-            panel.QuerySelectorAll("[data-testid='step-preview-item']")
+            panel.QuerySelectorAll("[data-testid='day-planning-step-plan-item']")
                 .Select(item => item.TextContent.Trim())
                 .ShouldBe(["Clear the counter", "Sweep the floor"]);
             _ = client.Received(1).GetActivityAsync(101, Arg.Any<CancellationToken>());
         });
 
         // Act
-        cut.Find("[data-testid='step-preview-toggle']").Click();
+        cut.Find("[data-testid='day-planning-step-plan-toggle']").Click();
 
         // Assert
-        var collapsedToggle = cut.Find("[data-testid='step-preview-toggle']");
+        var collapsedToggle = cut.Find("[data-testid='day-planning-step-plan-toggle']");
         collapsedToggle.GetAttribute("aria-expanded").ShouldBe("false");
-        cut.Find($"#{collapsedToggle.GetAttribute("aria-controls")}")
+        cut.Find("[data-testid='day-planning-step-plan-panel']")
             .HasAttribute("hidden").ShouldBeTrue();
     }
 
@@ -100,28 +98,28 @@ public class TimeBlockCardStepsShould : BunitContext
             .Add(card => card.SelectedDate, DateOnly.FromDateTime(DateTime.Today)));
 
         // Act
-        cut.Find("[data-testid='step-preview-toggle']").Click();
+        cut.Find("[data-testid='day-planning-step-plan-toggle']").Click();
 
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.Find("[data-testid='step-preview-error']")
+            cut.Find("[data-testid='day-planning-step-plan-error']")
                 .GetAttribute("role").ShouldBe("alert");
-            cut.Find("[data-testid='step-preview-error']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-error']").TextContent
                 .ShouldContain("Stappen laden is niet gelukt");
-            cut.Find("[data-testid='step-preview-retry']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-retry']").TextContent
                 .ShouldContain("Opnieuw proberen");
         });
 
         // Act
-        cut.Find("[data-testid='step-preview-retry']").Click();
+        cut.Find("[data-testid='day-planning-step-plan-retry']").Click();
 
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.Find("[data-testid='step-preview-item']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-item']").TextContent
                 .ShouldContain("Clear the counter");
-            cut.FindAll("[data-testid='step-preview-error']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='day-planning-step-plan-error']").ShouldBeEmpty();
             _ = client.Received(2).GetActivityAsync(101, Arg.Any<CancellationToken>());
         });
     }

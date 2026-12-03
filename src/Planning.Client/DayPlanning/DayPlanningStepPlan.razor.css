@@ -1,0 +1,106 @@
+.day-planning-step-plan-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.25rem 0.25rem 1rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: #ce4324;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.day-planning-step-plan-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.day-planning-step-plan-label svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: round;
+}
+
+.day-planning-step-plan-chevron {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s ease;
+}
+
+.day-planning-step-plan-toggle[aria-expanded="true"] .day-planning-step-plan-chevron {
+    transform: rotate(180deg);
+}
+
+.day-planning-step-plan-panel {
+    padding: 0.25rem 1rem 0.5rem;
+}
+
+.day-planning-step-plan-panel[hidden] {
+    display: none;
+}
+
+.day-planning-step-plan-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding-left: 2rem;
+    overflow-wrap: anywhere;
+}
+
+.day-planning-step-plan-list li {
+    padding-left: 0.5rem;
+}
+
+.day-planning-step-plan-status,
+.day-planning-step-plan-error {
+    margin: 0.25rem 0;
+}
+
+.day-planning-step-plan-status {
+    color: #526071;
+}
+
+.day-planning-step-plan-error {
+    color: var(--error-color);
+}
+
+.day-planning-step-plan-retry {
+    min-height: 2.75rem;
+    padding: 0.25rem 0;
+    border: 0;
+    background: transparent;
+    color: #ce4324;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.day-planning-step-plan-toggle:focus-visible,
+.day-planning-step-plan-retry:focus-visible {
+    outline: 2px solid var(--accent-coral);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .day-planning-step-plan-toggle:hover,
+    .day-planning-step-plan-retry:hover {
+        color: #a9361b;
+    }
+}

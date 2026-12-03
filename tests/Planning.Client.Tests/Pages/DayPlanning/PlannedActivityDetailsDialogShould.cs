@@ -79,6 +79,52 @@ public class PlannedActivityDetailsDialogShould : BunitContext
         });
     }
 
+    [Fact]
+    public void ShowNewStepInDayPlanningAfterClosingDesktopDetails()
+    {
+        // Arrange
+        var client = RegisterServiceWithActivity(isCompleted: false);
+        client.AddStepAsync(101, Arg.Any<AddPlannedActivityStepRequest>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult<PlannedActivityStepDto>(
+                HttpStatusCode.Created,
+                new PlannedActivityStepDto
+                {
+                    Id = 201,
+                    Name = "Put on walking shoes",
+                    SortOrder = 0
+                })));
+        var cut = Render<DayPlanning>();
+
+        // Act
+        cut.WaitForAssertion(() =>
+            cut.Find("[data-testid='activity-open-button']").ShouldNotBeNull());
+        cut.Find("[data-testid='activity-open-button']").Click();
+        cut.WaitForAssertion(() =>
+            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='add-step-button']")
+                .ShouldNotBeNull());
+        cut.Find("[data-testid='add-step-button']").Click();
+        cut.Find("[data-testid='step-name']").Input("Put on walking shoes");
+        cut.Find("form.step-plan-form").Submit();
+        cut.WaitForAssertion(() =>
+            cut.Find("[data-testid='step-item']").TextContent
+                .ShouldContain("Put on walking shoes"));
+        cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Sluiten']")
+            .Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            cut.FindAll("dialog[aria-label='Activiteit bekijken']").ShouldBeEmpty();
+            cut.Find("[data-testid='day-planning-step-plan-toggle']")
+                .TextContent.ShouldContain("1 stap");
+            _ = client.Received(1).AddStepAsync(
+                101,
+                Arg.Is<AddPlannedActivityStepRequest>(request => request.Name == "Put on walking shoes"),
+                Arg.Any<CancellationToken>());
+        });
+    }
+
     private IDayPlanningClient RegisterServiceWithActivity(bool isCompleted)
     {
         JSInterop.SetupModule("./js/activityDialog.js")

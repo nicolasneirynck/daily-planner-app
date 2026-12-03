@@ -1,0 +1,116 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components
+@using Planning.Shared.PlannedActivities
+@using Serilog
+@inject IDayPlanningClient DayPlanningClient
+
+<div class="day-planning-step-plan">
+    <button type="button"
+            class="day-planning-step-plan-toggle"
+            data-testid="day-planning-step-plan-toggle"
+            aria-label="@ToggleLabel"
+            aria-expanded="@(_isExpanded ? "true" : "false")"
+            @onclick="ToggleAsync">
+
+        <span class="day-planning-step-plan-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="3" cy="6" r="1"/>
+                <circle cx="3" cy="12" r="1"/>
+                <circle cx="3" cy="18" r="1"/>
+                <path d="M8 6h13M8 12h13M8 18h13"/>
+            </svg>
+            @StepCountText
+        </span>
+        <svg class="day-planning-step-plan-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m6 9 6 6 6-6"/>
+        </svg>
+    </button>
+
+    <div class="day-planning-step-plan-panel"
+         data-testid="day-planning-step-plan-panel"
+         hidden="@(!_isExpanded)">
+
+        @if (_isLoading)
+        {
+            <p class="day-planning-step-plan-status" role="status">Stappen laden...</p>
+        }
+        else if (_hasLoadError)
+        {
+            <p class="day-planning-step-plan-error" data-testid="day-planning-step-plan-error" role="alert">
+                Stappen laden is niet gelukt.
+            </p>
+            <button type="button"
+                    class="day-planning-step-plan-retry"
+                    data-testid="day-planning-step-plan-retry"
+                    @onclick="LoadStepsAsync">
+                Opnieuw proberen
+            </button>
+        }
+        else if (_steps is { Count: > 0 })
+        {
+            <ol class="day-planning-step-plan-list">
+                @foreach (var step in _steps)
+                {
+                    <li @key="step.Id" data-testid="day-planning-step-plan-item">@step.Name</li>
+                }
+            </ol>
+        }
+        else if (_steps is not null)
+        {
+            <p class="day-planning-step-plan-status">Er zijn geen stappen meer voor deze activiteit.</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public PlannedActivityDto Activity { get; set; } = default!;
+
+    private IReadOnlyList<PlannedActivityStepDto>? _steps;
+    private bool _isExpanded;
+    private bool _isLoading;
+    private bool _hasLoadError;
+
+    private string ToggleLabel => $"{StepCountText} van {Activity.Name} {(_isExpanded ? "verbergen" : "bekijken")}";
+    private string StepCountText => (_steps?.Count ?? Activity.StepCount) == 1
+        ? "1 stap"
+        : $"{_steps?.Count ?? Activity.StepCount} stappen";
+
+    private async Task ToggleAsync()
+    {
+        _isExpanded = !_isExpanded;
+
+        if (_isExpanded && _steps is null && !_hasLoadError)
+            await LoadStepsAsync();
+    }
+
+    private async Task LoadStepsAsync()
+    {
+        if (_isLoading)
+            return;
+
+        _isLoading = true;
+        _hasLoadError = false;
+
+        try
+        {
+            var result = await DayPlanningClient.GetActivityAsync(Activity.Id);
+
+            if (result.IsSuccess && result.Value is not null)
+                _steps = result.Value.Steps.OrderBy(step => step.SortOrder).ToArray();
+            else
+                _hasLoadError = true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   or JsonException
+                                   or InvalidOperationException)
+        {
+            Log.Warning(ex, "Could not load steps for activity {ActivityId}", Activity.Id);
+            _hasLoadError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

@@ -204,6 +204,24 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
         // Assert: saved steps remain in the same order
         await Expect(stepPlan.GetByTestId("step-name-text"))
             .ToHaveTextAsync(new[] { firstStep, secondStep });
+
+        // Act: return to the day planning and open the steps there
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        var stepPlanToggle = activity.GetByTestId("day-planning-step-plan-toggle");
+
+        // Assert: the step plan starts collapsed and shows the saved count
+        await Expect(stepPlanToggle).ToHaveTextAsync("2 stappen");
+        await Expect(stepPlanToggle).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // Act
+        await stepPlanToggle.ClickAsync();
+
+        // Assert: the steps are available without leaving the day planning
+        await Expect(stepPlanToggle).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(activity.GetByTestId("day-planning-step-plan-item"))
+            .ToHaveTextAsync(new[] { firstStep, secondStep });
+        await Expect(Page).ToHaveURLAsync($"{BaseUrl}/dayplanning?date={today:yyyy-MM-dd}");
     }
 
     [Fact]

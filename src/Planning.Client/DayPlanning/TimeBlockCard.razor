@@ -71,6 +71,15 @@
                             }
                         </div>
 
+                        @if (activity.StepCount > 0)
+                        {
+                            <div class="planned-activity-step-plan">
+                                @* Een gewijzigd aantal stappen maakt de component opnieuw aan en voorkomt een verouderde lijst. *@
+                                <DayPlanningStepPlan @key="(SelectedDate, activity.Id, activity.StepCount)"
+                                                     Activity="activity" />
+                            </div>
+                        }
+
                         @if (CompletionErrorActivityId == activity.Id)
                         {
                             <p class="completion-error" role="alert">

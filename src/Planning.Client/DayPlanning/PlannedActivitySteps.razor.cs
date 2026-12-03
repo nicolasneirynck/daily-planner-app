@@ -14,6 +14,9 @@ public partial class PlannedActivitySteps
     [Parameter, EditorRequired]
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 
+    [Parameter]
+    public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
+
     private PlannedActivityDetailsDto? _loadedActivity;
     private List<PlannedActivityStepDto> _steps = [];
     private StepNameModel _model = new();
@@ -125,6 +128,7 @@ public partial class PlannedActivitySteps
                 _steps.Add(result.Value);
                 _steps.Sort((left, right) => left.SortOrder.CompareTo(right.SortOrder));
                 CloseEditor();
+                await OnStepCountChanged.InvokeAsync((activity.Id, _steps.Count));
                 return;
             }
 

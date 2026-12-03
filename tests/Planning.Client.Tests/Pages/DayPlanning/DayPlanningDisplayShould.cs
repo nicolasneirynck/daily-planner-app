@@ -117,12 +117,12 @@ public class DayPlanningDisplayShould : BunitContext
         ];
 
         var client = Substitute.For<IDayPlanningClient>();
-        
+
         client.GetDayAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new ClientResult<DayPlanningResponse>(
                 HttpStatusCode.OK,
                 new DayPlanningResponse { Date = today, TimeBlocks = [morning] })));
-        
+
         client.GetActivityAsync(101, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new ClientResult<PlannedActivityDetailsDto>(
                 HttpStatusCode.OK,
@@ -146,19 +146,19 @@ public class DayPlanningDisplayShould : BunitContext
                     ]
                 })));
         Services.AddSingleton(client);
-        
+
         var cut = Render<DayPlanning>();
         var originalUri = Services.GetRequiredService<NavigationManager>().Uri;
 
         // Act
         cut.WaitForAssertion(() =>
-            cut.Find("[data-testid='step-preview-toggle']").ShouldNotBeNull());
-        cut.Find("[data-testid='step-preview-toggle']").Click();
+            cut.Find("[data-testid='day-planning-step-plan-toggle']").ShouldNotBeNull());
+        cut.Find("[data-testid='day-planning-step-plan-toggle']").Click();
 
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.Find("[data-testid='step-preview-item']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-item']").TextContent
                 .ShouldContain("Clear the counter");
             cut.FindAll("dialog[aria-label='Activiteit bekijken']")
                 .ShouldBeEmpty();
