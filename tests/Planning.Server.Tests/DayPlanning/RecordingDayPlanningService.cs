@@ -32,7 +32,8 @@ public sealed class RecordingDayPlanningService : IDayPlanningService
                                 Id = 42,
                                 Name = "Read a book",
                                 Description = "Bring the library card",
-                                IsImportant = true
+                                IsImportant = true,
+                                StepCount = 2
                             }
                         ]
                     }
