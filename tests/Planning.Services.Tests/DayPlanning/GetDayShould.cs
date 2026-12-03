@@ -55,21 +55,25 @@ public class GetDayShould(PostgreSqlFixture fixture)
         await using var dbContext = fixture.CreateContext();
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
 
-        dbContext.PlannedActivities.AddRange(
-            new PlannedActivity
-            {
-                UserId = userId,
-                Name = "Morning walk",
-                Date = date,
-                TimeBlockId = blocks[0].Id
-            },
-            new PlannedActivity
-            {
-                UserId = userId,
-                Name = "Read a book",
-                Date = date,
-                TimeBlockId = blocks[3].Id
-            });
+        var morningWalk = new PlannedActivity
+        {
+            UserId = userId,
+            Name = "Morning walk",
+            Date = date,
+            TimeBlockId = blocks[0].Id
+        };
+        morningWalk.StepPlan.AddStep("Put on shoes");
+        morningWalk.StepPlan.AddStep("Walk around the park");
+
+        var readABook = new PlannedActivity
+        {
+            UserId = userId,
+            Name = "Read a book",
+            Date = date,
+            TimeBlockId = blocks[3].Id
+        };
+
+        dbContext.PlannedActivities.AddRange(morningWalk, readABook);
         await dbContext.SaveChangesAsync();
 
         var service = CreateAuthenticatedDayPlanningService(dbContext, userId);
@@ -79,10 +83,15 @@ public class GetDayShould(PostgreSqlFixture fixture)
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        result.Value.TimeBlocks.Single(block => block.SortOrder == 1)
-            .Activities.Single().Name.ShouldBe("Morning walk");
-        result.Value.TimeBlocks.Single(block => block.SortOrder == 4)
-            .Activities.Single().Name.ShouldBe("Read a book");
+        var returnedMorningWalk = result.Value.TimeBlocks
+            .Single(block => block.SortOrder == 1).Activities.Single();
+        returnedMorningWalk.Name.ShouldBe("Morning walk");
+        returnedMorningWalk.StepCount.ShouldBe(2);
+
+        var returnedReadABook = result.Value.TimeBlocks
+            .Single(block => block.SortOrder == 4).Activities.Single();
+        returnedReadABook.Name.ShouldBe("Read a book");
+        returnedReadABook.StepCount.ShouldBe(0);
     }
 
     [Fact]

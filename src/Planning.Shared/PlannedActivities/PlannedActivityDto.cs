@@ -7,4 +7,5 @@ public class PlannedActivityDto
     public string? Description { get; set; }
     public bool IsCompleted { get; set; }
     public bool IsImportant { get; set; }
+    public int StepCount { get; set; }
 }

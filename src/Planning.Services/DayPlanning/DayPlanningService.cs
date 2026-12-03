@@ -46,7 +46,8 @@ public class DayPlanningService(
                 activity.Name,
                 activity.Description,
                 activity.IsCompleted,
-                activity.IsImportant
+                activity.IsImportant,
+                StepCount = activity.Steps.Count
             })
             .ToListAsync(ctx);
 
@@ -63,7 +64,8 @@ public class DayPlanningService(
                     Name = activity.Name,
                     Description = activity.Description,
                     IsCompleted = activity.IsCompleted,
-                    IsImportant = activity.IsImportant
+                    IsImportant = activity.IsImportant,
+                    StepCount = activity.StepCount
                 })
                 .ToArray();
         }

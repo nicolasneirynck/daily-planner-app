@@ -33,6 +33,7 @@ public class GetShould(DayPlanningApp app) : IClassFixture<DayPlanningApp>
         activity.GetProperty("description").GetString()
             .ShouldBe("Bring the library card");
         activity.GetProperty("isImportant").GetBoolean().ShouldBeTrue();
+        activity.GetProperty("stepCount").GetInt32().ShouldBe(2);
     }
 
     [Fact]
