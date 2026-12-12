@@ -107,9 +107,6 @@ public partial class PlannedActivitySteps
     private async Task FocusInvalidNameAsync(EditContext _) =>
         await _nameInput.FocusAsync();
 
-    private Task SetStepCompletionAsync(PlannedActivityStepDto step, ChangeEventArgs args) =>
-        SaveStepCompletionAsync(step, args.Value is true);
-
     private Task RetryStepCompletionAsync()
     {
         var failedCompletion = _failedCompletion;

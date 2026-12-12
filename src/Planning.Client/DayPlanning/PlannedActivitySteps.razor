@@ -52,12 +52,13 @@
                         </span>
 
                         <span class="step-completion-target @(_savingStepIds.Contains(step.Id) ? "is-saving" : "")">
+                            @* Houd de checkbox gelijk aan de laatst opgeslagen status tot de API succes meldt. *@
                             <input type="checkbox"
                                    class="step-completion-checkbox"
                                    data-testid="step-completion-checkbox"
-                                   checked="@step.IsCompleted"
                                    disabled="@_savingStepIds.Contains(step.Id)"
-                                   @onchange="args => SetStepCompletionAsync(step, args)"/>
+                                   @bind:get="step.IsCompleted"
+                                   @bind:set="isCompleted => SaveStepCompletionAsync(step, isCompleted)" />
                             <span class="lucide-icon icon-check step-completion-check"
                                   aria-hidden="true"></span>
 

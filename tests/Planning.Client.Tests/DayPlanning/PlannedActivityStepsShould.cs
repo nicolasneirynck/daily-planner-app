@@ -1,4 +1,5 @@
 using System.Net;
+using AngleSharp.Dom;
 using Microsoft.AspNetCore.Components;
 using NSubstitute;
 using Planning.Client.DayPlanning;
@@ -154,28 +155,33 @@ public class PlannedActivityStepsShould : BunitContext
             .HasAttribute("checked").ShouldBeTrue();
     }
 
-    [Fact]
-    public void ShowRetrySnackbarAndKeepSavedStatusWhenCompletionFails()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ShowRetrySnackbarAndRestoreLastSavedStatusWhenCompletionFails(
+        bool initialStatus, bool requestedStatus)
     {
         // Arrange
         var client = RegisterClient();
-        client.SetStepCompletionAsync(101, 11, true, Arg.Any<CancellationToken>())
+        client.SetStepCompletionAsync(101, 11, requestedStatus, Arg.Any<CancellationToken>())
             .Returns(
                 Task.FromResult(new ClientResult(
                     HttpStatusCode.InternalServerError, "Save failed.")),
                 Task.FromResult(new ClientResult(HttpStatusCode.NoContent)));
 
         var cut = Render<PlannedActivitySteps>(parameters => parameters
-            .Add(component => component.Activity, ActivityWithSteps()));
+            .Add(component => component.Activity,
+                ActivityWithSteps(firstCompleted: initialStatus)));
 
         // Act
-        cut.FindAll("[data-testid='step-completion-checkbox']")[0].Change(true);
+        cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .Change(requestedStatus);
 
         // Assert
         cut.WaitForAssertion(() =>
         {
             var checkboxes = cut.FindAll("[data-testid='step-completion-checkbox']");
-            checkboxes[0].HasAttribute("checked").ShouldBeFalse();
+            checkboxes[0].IsChecked().ShouldBe(initialStatus);
             checkboxes[1].HasAttribute("checked").ShouldBeFalse();
             cut.Find("[data-testid='step-completion-snackbar'][role='alert']")
                 .TextContent.ShouldContain("Stap kon niet worden opgeslagen.");
@@ -190,9 +196,9 @@ public class PlannedActivityStepsShould : BunitContext
         cut.WaitForAssertion(() =>
         {
             _ = client.Received(2).SetStepCompletionAsync(
-                101, 11, true, Arg.Any<CancellationToken>());
+                101, 11, requestedStatus, Arg.Any<CancellationToken>());
             cut.FindAll("[data-testid='step-completion-checkbox']")[0]
-                .HasAttribute("checked").ShouldBeTrue();
+                .IsChecked().ShouldBe(requestedStatus);
             cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
         });
     }
