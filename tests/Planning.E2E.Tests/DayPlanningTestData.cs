@@ -6,8 +6,15 @@ using Planning.Services.TimeBlocks;
 
 namespace Planning.E2E.Tests;
 
+/// <summary>
+/// Seeds data through the same database used by the E2E test server.
+/// </summary>
 public static class DayPlanningTestData
 {
+    /// <summary>
+    /// Ensures the test user has the default time blocks required by day-planning journeys.
+    /// </summary>
+    /// <param name="environment">The running test server and its database services.</param>
     public static async Task EnsureTimeBlocksAsync(
         E2ETestEnvironment environment) // omgeving maakt tijdelijke database en gebruiker aan
     {
@@ -31,10 +38,18 @@ public static class DayPlanningTestData
         // die blijven beschikbaar tot de tijdelijke database na de testomgeving wordt opgeruimd
     }
 
+    /// <summary>
+    /// Seeds a morning activity and optional ordered steps in the test database.
+    /// </summary>
+    /// <param name="environment">The running test server and its database services.</param>
+    /// <param name="activityName">The activity name used to locate it in the browser.</param>
+    /// <param name="date">The day on which the activity appears.</param>
+    /// <param name="stepNames">Step names in the order they should appear.</param>
     public static async Task SeedMorningActivityAsync(
         E2ETestEnvironment environment,
         string activityName,
-        DateOnly date)
+        DateOnly date,
+        params string[] stepNames)
     {
         await EnsureTimeBlocksAsync(environment);
 
@@ -54,13 +69,18 @@ public static class DayPlanningTestData
             .Select(block => block.Id)
             .SingleAsync();
 
-        dbContext.PlannedActivities.Add(new PlannedActivity
+        var activity = new PlannedActivity
         {
             UserId = userId,
             Name = activityName,
             Date = date,
             TimeBlockId = morningBlockId
-        });
+        };
+
+        foreach (var stepName in stepNames)
+            activity.StepPlan.AddStep(stepName);
+
+        dbContext.PlannedActivities.Add(activity);
 
         await dbContext.SaveChangesAsync();
     }
