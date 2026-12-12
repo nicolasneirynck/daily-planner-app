@@ -54,7 +54,8 @@ public class PlannedActivityService(
             {
                 Id = step.Id,
                 Name = step.Name,
-                SortOrder = step.SortOrder
+                SortOrder = step.SortOrder,
+                IsCompleted = step.IsCompleted
             })
             .ToListAsync(ctx);
 
@@ -97,7 +98,8 @@ public class PlannedActivityService(
         {
             Id = step.Id,
             Name = step.Name,
-            SortOrder = step.SortOrder
+            SortOrder = step.SortOrder,
+            IsCompleted = step.IsCompleted
         });
     }
 
@@ -229,6 +231,29 @@ public class PlannedActivityService(
 
         activity.IsCompleted = isCompleted;
         await dbContext.SaveChangesAsync(ctx);
+        return Result.Success();
+    }
+
+    public async Task<Result> SetStepCompletionAsync(
+        int activityId, int stepId, bool isCompleted, CancellationToken ctx = default)
+    {
+        var userId = sessionContextProvider.User?.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Result.Unauthorized();
+
+        var step = await dbContext.PlannedActivitySteps.SingleOrDefaultAsync(
+            step => step.Id == stepId &&
+                    step.PlannedActivityId == activityId &&
+                    dbContext.PlannedActivities.Any(activity =>
+                        activity.Id == activityId && activity.UserId == userId),
+            ctx);
+
+        if (step is null)
+            return Result.NotFound("Planned activity step was not found.");
+
+        step.SetCompletion(isCompleted);
+        await dbContext.SaveChangesAsync(ctx);
+        
         return Result.Success();
     }
 

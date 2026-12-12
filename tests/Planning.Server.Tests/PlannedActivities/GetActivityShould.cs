@@ -57,7 +57,7 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
                 EndTime = new TimeOnly(16, 0),
                 Steps =
                 [
-                    new PlannedActivityStepDto { Id = 7, Name = "Gather notes", SortOrder = 1 },
+                    new PlannedActivityStepDto { Id = 7, Name = "Gather notes", SortOrder = 1, IsCompleted = true },
                     new PlannedActivityStepDto { Id = 8, Name = "Draft outline", SortOrder = 2 }
                 ]
             });
@@ -72,7 +72,9 @@ public class GetActivityShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
         var steps = body.RootElement.GetProperty("steps");
         steps.GetArrayLength().ShouldBe(2);
         steps[0].GetProperty("name").GetString().ShouldBe("Gather notes");
+        steps[0].GetProperty("isCompleted").GetBoolean().ShouldBeTrue();
         steps[1].GetProperty("name").GetString().ShouldBe("Draft outline");
+        steps[1].GetProperty("isCompleted").GetBoolean().ShouldBeFalse();
         app.PlannedActivityService.GetActivityOverride = null;
     }
 

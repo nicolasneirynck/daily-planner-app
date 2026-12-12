@@ -11,6 +11,7 @@ public class PlannedActivityStep : Entity
 
     public int PlannedActivityId { get; private set; }
     public int SortOrder { get; private set; }
+    public bool IsCompleted { get; private set; }
 
     private string _name = string.Empty;
     public string Name
@@ -25,5 +26,10 @@ public class PlannedActivityStep : Entity
 
             _name = name;
         }
+    }
+
+    public void SetCompletion(bool isCompleted)
+    {
+        IsCompleted = isCompleted;
     }
 }
