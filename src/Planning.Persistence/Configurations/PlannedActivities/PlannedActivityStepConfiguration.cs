@@ -11,6 +11,7 @@ internal class PlannedActivityStepConfiguration : EntityConfiguration<PlannedAct
         base.Configure(builder);
 
         builder.Property(x => x.Name).IsRequired().HasMaxLength(StepRules.MaxNameLength);
+        builder.Property(x => x.IsCompleted).HasDefaultValue(false);
         builder.HasIndex(x => new { x.PlannedActivityId, x.SortOrder }).IsUnique();
     }
 }
