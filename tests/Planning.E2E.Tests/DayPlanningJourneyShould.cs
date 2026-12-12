@@ -5,6 +5,10 @@ using Xunit;
 
 namespace Planning.E2E.Tests;
 
+/// <summary>
+/// Exercises day-planning journeys through a real browser, HTTP server, and test database.
+/// </summary>
+/// <param name="environment">The shared server, database, and test user for these journeys.</param>
 public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     : PageTest, IClassFixture<E2ETestEnvironment>
 {
@@ -225,6 +229,75 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
+    public async Task KeepStepCompletionChangesAfterReopeningMobileActivity()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        const string firstStep = "Put on walking shoes";
+        const string secondStep = "Fill water bottle";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today, firstStep, secondStep);
+
+        await Page.SetViewportSizeAsync(390, 844);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        var stepPlan = Page.GetByRole(AriaRole.Region, new() { Name = "Stappenplan" });
+        var checkboxes = stepPlan.GetByTestId("step-completion-checkbox");
+        await Expect(checkboxes).ToHaveCountAsync(2);
+        await Expect(checkboxes.Nth(0)).Not.ToBeCheckedAsync();
+        await Expect(checkboxes.Nth(1)).Not.ToBeCheckedAsync();
+
+        // Act: complete the first step and wait for its save response
+        await Page.RunAndWaitForResponseAsync(
+            () => checkboxes.Nth(0).ClickAsync(),
+            response => response.Request.Method == "PUT"
+                        && response.Url.Contains("/steps/")
+                        && response.Url.EndsWith("/completion")
+                        && response.Status == 204);
+
+        // Assert: only the selected step is completed
+        await Expect(checkboxes.Nth(0)).ToBeCheckedAsync();
+        await Expect(checkboxes.Nth(1)).Not.ToBeCheckedAsync();
+        await Expect(stepPlan.GetByTestId("step-name-text").Nth(0))
+            .ToHaveCSSAsync("text-decoration-line", "line-through");
+
+        // Act: leave, reload, and reopen the activity
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        await Page.ReloadAsync();
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        // Assert: both saved states are restored from the server
+        await Expect(checkboxes.Nth(0)).ToBeCheckedAsync();
+        await Expect(checkboxes.Nth(1)).Not.ToBeCheckedAsync();
+
+        // Act: mark the first step incomplete again
+        await Page.RunAndWaitForResponseAsync(
+            () => checkboxes.Nth(0).ClickAsync(),
+            response => response.Request.Method == "PUT"
+                        && response.Url.Contains("/steps/")
+                        && response.Url.EndsWith("/completion")
+                        && response.Status == 204);
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        await Page.ReloadAsync();
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        // Assert: the first step is incomplete and the second remains unchanged
+        await Expect(checkboxes.Nth(0)).Not.ToBeCheckedAsync();
+        await Expect(checkboxes.Nth(1)).Not.ToBeCheckedAsync();
+        await Expect(stepPlan.GetByTestId("step-name-text").Nth(0))
+            .ToHaveCSSAsync("text-decoration-line", "none");
+    }
+
+    [Fact]
     public async Task KeepEditedActivityInDesktopDetailsAfterReload()
     {
         // Arrange
@@ -423,6 +496,9 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
         await Expect(addButton).ToBeFocusedAsync();
     }
 
+    /// <summary>
+    /// Signs in with the E2E user and follows the return URL to the day plan.
+    /// </summary>
     private async Task LogInToDayPlanningAsync()
     {
         await Page.GotoAsync($"{BaseUrl}/login?returnUrl=%2Fdayplanning");
@@ -434,6 +510,10 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
             .ClickAsync();
     }
 
+    /// <summary>
+    /// Formats the selected-day label using the Dutch (Belgium) locale used by the UI.
+    /// </summary>
+    /// <param name="date">The selected day to display.</param>
     private static string ExpectedDateLabel(DateOnly date)
     {
         var culture = CultureInfo.GetCultureInfo("nl-BE");
