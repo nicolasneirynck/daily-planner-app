@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Components;
 using NSubstitute;
 using Planning.Client.DayPlanning;
 using Planning.Client.Http;
@@ -101,6 +102,72 @@ public class DayPlanningDisplayShould : BunitContext
                 .Select(activity => activity.TextContent.Trim())
                 .ToArray()
                 .ShouldBe(["Evening routine"]);
+        });
+    }
+
+    [Fact]
+    public void OpenStepsWithoutOpeningActivityDetails()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var morning = Block(1, "Morning", 6, 9);
+        morning.Activities =
+        [
+            new PlannedActivityDto { Id = 101, Name = "Clean the kitchen", StepCount = 1 }
+        ];
+
+        var client = Substitute.For<IDayPlanningClient>();
+
+        client.GetDayAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult<DayPlanningResponse>(
+                HttpStatusCode.OK,
+                new DayPlanningResponse { Date = today, TimeBlocks = [morning] })));
+
+        client.GetActivityAsync(101, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult<PlannedActivityDetailsDto>(
+                HttpStatusCode.OK,
+                new PlannedActivityDetailsDto
+                {
+                    Id = 101,
+                    Name = "Clean the kitchen",
+                    Date = today,
+                    TimeBlockId = morning.Id,
+                    TimeBlockName = morning.Name,
+                    StartTime = morning.StartTime,
+                    EndTime = morning.EndTime,
+                    Steps =
+                    [
+                        new PlannedActivityStepDto
+                        {
+                            Id = 11,
+                            Name = "Clear the counter",
+                            SortOrder = 0
+                        }
+                    ]
+                })));
+        Services.AddSingleton(client);
+
+        var cut = Render<DayPlanning>();
+        var originalUri = Services.GetRequiredService<NavigationManager>().Uri;
+
+        // Act
+        cut.WaitForAssertion(() =>
+            cut.Find("[data-testid='day-planning-step-plan-toggle']").ShouldNotBeNull());
+        cut.Find("[data-testid='day-planning-step-plan-toggle']").Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("[data-testid='day-planning-step-plan-step-name']").TextContent
+                .ShouldContain("Clear the counter");
+            cut.FindAll("dialog[aria-label='Activiteit bekijken']")
+                .ShouldBeEmpty();
+            cut.FindAll("[data-testid='activity-form-page']")
+                .ShouldBeEmpty();
+            Services.GetRequiredService<NavigationManager>().Uri
+                .ShouldBe(originalUri);
+            _ = client.Received(1).GetActivityAsync(
+                101, Arg.Any<CancellationToken>());
         });
     }
 

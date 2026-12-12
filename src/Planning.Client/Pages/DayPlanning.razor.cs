@@ -209,6 +209,19 @@ public partial class DayPlanning
             _detailsCompletionError = true;
     }
 
+    private void UpdateDayActivityStepCount((int ActivityId, int StepCount) change)
+    {
+        if (_selectedActivityDetails?.Id != change.ActivityId)
+            return;
+
+        var dayActivity = _timeBlocks
+            .SelectMany(block => block.Activities)
+            .FirstOrDefault(activity => activity.Id == change.ActivityId);
+
+        if (dayActivity is not null)
+            dayActivity.StepCount = change.StepCount;
+    }
+
     private void OpenActivityForm(int? timeBlockId, ElementReference trigger)
     {
         ClearActivityDetails();

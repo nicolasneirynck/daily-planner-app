@@ -37,7 +37,8 @@
         }
     </div>
 
-    <PlannedActivitySteps Activity="Activity" />
+    <PlannedActivitySteps Activity="Activity"
+                          OnStepCountChanged="OnStepCountChanged" />
 </div>
 
 <footer class="activity-details-actions">
@@ -83,6 +84,9 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
 
     private static string FormatDisplayDate(DateOnly date, bool compactDate)
     {

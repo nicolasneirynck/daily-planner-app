@@ -78,7 +78,8 @@ else
                            OnToggleCompletion="ToggleDetailsCompletionAsync"
                            CompletionUpdating="_isUpdatingDetailsCompletion"
                            CompletionError="_detailsCompletionError"
-                           OnDelete="ShowDetailsDeleteConfirmation" />
+                           OnDelete="ShowDetailsDeleteConfirmation"
+                           OnStepCountChanged="UpdateDayActivityStepCount" />
 }
 @if (_showDetailsDeleteConfirmation)
 {
