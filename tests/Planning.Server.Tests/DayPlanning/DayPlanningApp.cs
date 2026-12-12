@@ -24,8 +24,7 @@ public sealed class DayPlanningApp : WebApplicationFactory<Program>
             configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:DatabaseConnection"] =
-                        "Host=localhost;Database=unused;Username=unused;Password=unused"
+                    ["ConnectionStrings:DatabaseConnection"] = "Host=localhost;Database=unused;Username=unused;Password=unused"
                 }));
 
         builder.ConfigureTestServices(services =>
