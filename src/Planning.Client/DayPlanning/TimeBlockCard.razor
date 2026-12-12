@@ -23,52 +23,59 @@
                     <li @key="activity.Id"
                         class="@(activity.IsCompleted ? "is-completed" : "")"
                         data-testid="planned-activity-row">
-                        <button type="button"
-                                class="activity-completion-toggle"
-                                data-testid="activity-completion-toggle"
-                                aria-label="@(activity.IsCompleted
-                                                ? $"Markeer {activity.Name} als niet voltooid"
-                                                : $"Markeer {activity.Name} als voltooid")"
-                                aria-pressed="@(activity.IsCompleted ? "true" : "false")"
-                                disabled="@CompletionUpdatesInProgress.Contains(activity.Id)"
-                                @onclick="() => OnToggleCompletion.InvokeAsync(activity)">
-                            @if (activity.IsCompleted)
-                            {
-                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                            }
-                        </button>
+                        <div class="planned-activity-main">
+                            <button type="button"
+                                    class="activity-completion-toggle"
+                                    data-testid="activity-completion-toggle"
+                                    aria-label="@(activity.IsCompleted
+                                                    ? $"Markeer {activity.Name} als niet voltooid"
+                                                    : $"Markeer {activity.Name} als voltooid")"
+                                    aria-pressed="@(activity.IsCompleted ? "true" : "false")"
+                                    disabled="@CompletionUpdatesInProgress.Contains(activity.Id)"
+                                    @onclick="() => OnToggleCompletion.InvokeAsync(activity)">
+                                @if (activity.IsCompleted)
+                                {
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M20 6 9 17l-5-5" />
+                                    </svg>
+                                }
+                            </button>
 
-                        <a class="activity-open-button mobile-activity-action"
-                           data-testid="mobile-activity-open-link"
-                           href="@ActivityDetailsUrl(activity.Id)"
-                           aria-label="@(activity.IsImportant
-                                           ? $"Open belangrijke activiteit {activity.Name}"
-                                           : $"Open activiteit {activity.Name}")">
-                        </a>
+                            <a class="activity-open-button mobile-activity-action"
+                               data-testid="mobile-activity-open-link"
+                               href="@ActivityDetailsUrl(activity.Id)"
+                               aria-label="@(activity.IsImportant
+                                               ? $"Open belangrijke activiteit {activity.Name}"
+                                               : $"Open activiteit {activity.Name}")">
+                            </a>
 
-                        <button type="button"
-                                class="activity-open-button desktop-activity-action"
-                                data-testid="activity-open-button"
-                                @ref="_openButtons[activity.Id]"
-                                aria-label="@(activity.IsImportant
-                                                ? $"Open belangrijke activiteit {activity.Name}"
-                                                : $"Open activiteit {activity.Name}")"
-                                @onclick="() => OnOpenActivity.InvokeAsync((activity, _openButtons[activity.Id]))">
-                        </button>
+                            <button type="button"
+                                    class="activity-open-button desktop-activity-action"
+                                    data-testid="activity-open-button"
+                                    @ref="_openButtons[activity.Id]"
+                                    aria-label="@(activity.IsImportant
+                                                    ? $"Open belangrijke activiteit {activity.Name}"
+                                                    : $"Open activiteit {activity.Name}")"
+                                    @onclick="() => OnOpenActivity.InvokeAsync((activity, _openButtons[activity.Id]))">
+                            </button>
 
-                        <div class="planned-activity-content">
-                            <span class="planned-activity-name" data-testid="planned-activity-name">
-                                @activity.Name
-                            </span>
+                            <div class="planned-activity-content">
+                                <span class="planned-activity-name" data-testid="planned-activity-name">
+                                    @activity.Name
+                                </span>
 
-                            @if (activity.IsImportant)
-                            {
-                                <span class="lucide-icon icon-flag-filled activity-important-flag"
-                                      data-testid="activity-important-flag"
-                                      aria-hidden="true"></span>
-                            }
+                                @if (activity.IsImportant)
+                                {
+                                    <span class="lucide-icon icon-flag-filled activity-important-flag"
+                                          data-testid="activity-important-flag"
+                                          aria-hidden="true"></span>
+                                }
+                            </div>
+
+                            <svg class="activity-navigation-chevron" viewBox="0 0 24 24"
+                                 aria-hidden="true" focusable="false">
+                                <path d="m9 18 6-6-6-6" />
+                            </svg>
                         </div>
 
                         @if (activity.StepCount > 0)

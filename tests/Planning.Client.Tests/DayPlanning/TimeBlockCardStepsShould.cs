@@ -64,7 +64,7 @@ public class TimeBlockCardStepsShould : BunitContext
             expandedToggle.TextContent.Trim().ShouldBe("2 stappen");
             var panel = cut.Find("[data-testid='day-planning-step-plan-panel']");
             panel.HasAttribute("hidden").ShouldBeFalse();
-            panel.QuerySelectorAll("[data-testid='day-planning-step-plan-item']")
+            panel.QuerySelectorAll("[data-testid='day-planning-step-plan-step-name']")
                 .Select(item => item.TextContent.Trim())
                 .ShouldBe(["Clear the counter", "Sweep the floor"]);
             _ = client.Received(1).GetActivityAsync(101, Arg.Any<CancellationToken>());
@@ -117,7 +117,7 @@ public class TimeBlockCardStepsShould : BunitContext
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.Find("[data-testid='day-planning-step-plan-item']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-step-name']").TextContent
                 .ShouldContain("Clear the counter");
             cut.FindAll("[data-testid='day-planning-step-plan-error']").ShouldBeEmpty();
             _ = client.Received(2).GetActivityAsync(101, Arg.Any<CancellationToken>());

@@ -12,15 +12,15 @@
             aria-expanded="@(_isExpanded ? "true" : "false")"
             @onclick="ToggleAsync">
 
-        <span class="day-planning-step-plan-label">
+        <span class="day-planning-step-plan-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <circle cx="3" cy="6" r="1"/>
                 <circle cx="3" cy="12" r="1"/>
                 <circle cx="3" cy="18" r="1"/>
                 <path d="M8 6h13M8 12h13M8 18h13"/>
             </svg>
-            @StepCountText
         </span>
+        <span class="day-planning-step-plan-count">@StepCountText</span>
         <svg class="day-planning-step-plan-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="m6 9 6 6 6-6"/>
         </svg>
@@ -48,10 +48,14 @@
         }
         else if (_steps is { Count: > 0 })
         {
-            <ol class="day-planning-step-plan-list">
-                @foreach (var step in _steps)
+            <ol class="day-planning-step-plan-list" role="list">
+                @for (var index = 0; index < _steps.Count; index++)
                 {
-                    <li @key="step.Id" data-testid="day-planning-step-plan-item">@step.Name</li>
+                    var step = _steps[index];
+                    <li @key="step.Id" data-testid="day-planning-step-plan-item">
+                        <span class="day-planning-step-plan-number" aria-hidden="true">@(index + 1).</span>
+                        <span class="day-planning-step-plan-step-name" data-testid="day-planning-step-plan-step-name">@step.Name</span>
+                    </li>
                 }
             </ol>
         }

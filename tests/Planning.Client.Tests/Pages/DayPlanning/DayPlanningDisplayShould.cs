@@ -158,7 +158,7 @@ public class DayPlanningDisplayShould : BunitContext
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.Find("[data-testid='day-planning-step-plan-item']").TextContent
+            cut.Find("[data-testid='day-planning-step-plan-step-name']").TextContent
                 .ShouldContain("Clear the counter");
             cut.FindAll("dialog[aria-label='Activiteit bekijken']")
                 .ShouldBeEmpty();

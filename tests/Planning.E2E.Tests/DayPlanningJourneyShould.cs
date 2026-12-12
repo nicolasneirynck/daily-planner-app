@@ -219,7 +219,7 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
 
         // Assert: the steps are available without leaving the day planning
         await Expect(stepPlanToggle).ToHaveAttributeAsync("aria-expanded", "true");
-        await Expect(activity.GetByTestId("day-planning-step-plan-item"))
+        await Expect(activity.GetByTestId("day-planning-step-plan-step-name"))
             .ToHaveTextAsync(new[] { firstStep, secondStep });
         await Expect(Page).ToHaveURLAsync($"{BaseUrl}/dayplanning?date={today:yyyy-MM-dd}");
     }

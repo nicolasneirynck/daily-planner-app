@@ -70,15 +70,14 @@
 }
 
 .planned-activity-list > li { /* enkel de directe kinderen van,.. Zo krijgen de step-plan li elementen een andere styling*/
-    /* deze 2 werken samen*/
     position: relative;
     min-width: 0; /*zegt dat het li element smaller mag worden dan de minimale breedte die zijn inhoud normaal vraagt*/
     overflow-wrap: anywhere; /*lange aaneengesloten tekst mag op elke plaats afgebroken worden als die niet past*/
 
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    align-items: center;
-    column-gap: 0.875rem;
+    --activity-leading-column: 2.5rem;
+    --activity-column-gap: 0.875rem;
+    --activity-chevron-column: 1.25rem;
+    --activity-grid-columns: var(--activity-leading-column) minmax(0, 1fr) var(--activity-chevron-column);
 
     padding: 0.75rem 1rem;
     border: 1px solid #e3ded1;
@@ -87,6 +86,16 @@
     color: #192231;
     font-weight: 400;
     line-height: 1.4;
+}
+
+.planned-activity-main {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--activity-grid-columns);
+    align-items: center;
+    column-gap: var(--activity-column-gap);
+    min-height: 2.75rem;
+    border-radius: 0.75rem;
 }
 
 .activity-open-button {
@@ -116,6 +125,17 @@
     min-width: 0;
 }
 
+.activity-navigation-chevron {
+    width: var(--activity-chevron-column);
+    height: var(--activity-chevron-column);
+    fill: none;
+    stroke: #66717e;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
 .activity-important-flag {
     flex: none;
     width: 1.25rem;
@@ -124,11 +144,8 @@
 }
 
 .planned-activity-step-plan {
-    position: relative; /* maakt z-index werkzaam*/
-    z-index: 1; /* zet stappen-accordion knop boven de onzichtbare knop die de hele activiteit opent*/
-    grid-column: 1 / -1; /* van de eerste gridlijn (1) tot de laatste (-1): over beide kolommen */
     min-width: 0; /* laat de inhoud krimpen en lange teksten afbreken binnen de kaart*/
-    margin-top: 0.4rem;
+    margin-top: 0.125rem;
 }
 
 .activity-completion-toggle {
@@ -161,6 +178,12 @@
     cursor: wait;
 }
 
+.activity-open-button:focus-visible,
+.activity-completion-toggle:focus-visible {
+    outline: 2px solid var(--accent-coral);
+    outline-offset: 2px;
+}
+
 .is-completed .activity-completion-toggle {
     border-color: #659157;
     background: #659157;
@@ -173,8 +196,7 @@
 }
 
 .completion-error {
-    grid-column: 2;
-    margin: 0.25rem 0 0;
+    margin: 0.25rem 0 0 calc(var(--activity-leading-column) + var(--activity-column-gap));
     color: var(--error-color);
     font-size: 0.875rem;
     font-weight: 500;
