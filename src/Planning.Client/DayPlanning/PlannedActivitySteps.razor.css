@@ -72,26 +72,140 @@
 }
 
 .step-plan-list li {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
+    display: block;
     min-width: 0;
-    padding: 0.35rem 0.75rem;
     border: 1px solid var(--card-border);
     border-radius: 0.75rem;
     background: var(--surface);
-    overflow-wrap: anywhere;
 }
 
 .step-plan-number {
     display: grid;
     flex: none;
     place-items: center;
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.875rem;
+    height: 1.875rem;
     border-radius: 50%;
     background: #dfc09b;
     color: white;
+}
+
+.step-plan-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-height: 4rem;
+    padding: 0.75rem;
+    cursor: pointer;
+}
+
+.step-plan-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.step-name-completed {
+    color: #687266;
+    text-decoration: line-through;
+}
+
+.step-completion-target {
+    display: grid;
+    flex: none; /* flex: none voorkomt dat het vak krimpt als de ouder een flexcontainer is */
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+/* Zet alle directe kinderen in dezelfde gridcel, zodat checkbox, vinkje en spinner over elkaar kunnen liggen. */
+.step-completion-target > * {
+    grid-area: 1 / 1;
+}
+
+.step-completion-checkbox {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border: 2px solid #82817b;
+    border-radius: 0.3rem;
+    background: white;
+    cursor: pointer;
+}
+
+.step-completion-checkbox:checked {
+    border-color: #638e56;
+}
+
+.step-completion-check {
+    width: 1.15rem;
+    height: 1.15rem;
+    color: #638e56;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.step-completion-checkbox:checked + .step-completion-check { /* + selecteert alleen het direct volgende element. */
+    opacity: 1;
+}
+
+.step-completion-checkbox:focus-visible {
+    outline: 3px solid var(--accent-coral);
+    outline-offset: 3px;
+}
+
+.step-plan-row[aria-busy="true"],
+.step-completion-checkbox:disabled {
+    cursor: wait;
+}
+
+/* Deze regels gelden voor checkbox en vinkje zodra de ouder ook de klasse is-saving heeft. */
+.step-completion-target.is-saving .step-completion-checkbox,
+.step-completion-target.is-saving .step-completion-check {
+    animation: step-checkbox-hide 0s linear 200ms forwards;
+}
+/*
+step-checkbox-hide: gebruik de gelijknamige keyframes.
+0s: de omschakeling zelf duurt niet; ze gebeurt in één keer.
+linear: de timingfunctie. Bij een duur van 0s maakt die praktisch geen verschil.
+200ms: wacht eerst 200 milliseconden.
+forwards: behoud na afloop de eindwaarde.
+*/
+
+.step-completion-spinner {
+    visibility: hidden;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0.18rem solid #dedbd4;
+    border-top-color: #638e56;
+    border-radius: 50%;
+    pointer-events: none;
+    animation:
+        step-spinner-show 0s linear 200ms forwards, /* maakt hem na 200 ms zichtbaar. */
+        step-spinner-turn 0.8s linear infinite; /* draait hem elke 0,8 seconde rond, zolang hij bestaat. */
+}
+
+/* Verbergt de checkbox en het vinkje na de vertraging. */
+@keyframes step-checkbox-hide {
+    to { opacity: 0; }
+}
+
+/* Toont de spinner na dezelfde vertraging. */
+@keyframes step-spinner-show {
+    to { visibility: visible; }
+}
+
+/* Draait de spinner één volledige omwenteling. infinite in de animatieregel herhaalt dat voortdurend. */
+@keyframes step-spinner-turn {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .step-completion-spinner {
+        animation: step-spinner-show 0s linear 200ms forwards;
+    }
 }
 
 .step-add-button,
@@ -232,4 +346,47 @@
 
 .step-plan-form input[aria-invalid="true"]:focus {
     outline-color: var(--error-color);
+}
+
+.step-completion-snackbar {
+    position: fixed;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(48rem, calc(100vw - 2rem));
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: #302e2c;
+    color: white;
+    transform: translateX(-50%);
+}
+
+.step-completion-snackbar-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 2px solid #f3aaa2;
+    border-radius: 50%;
+    color: #f3aaa2;
+    font-weight: 700;
+}
+
+.step-completion-snackbar button {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: #f3aaa2;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.step-completion-snackbar button:focus-visible {
+    outline: 2px solid #f3aaa2;
+    outline-offset: 3px;
 }

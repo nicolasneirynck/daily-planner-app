@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Components;
 using NSubstitute;
 using Planning.Client.DayPlanning;
 using Planning.Client.Http;
@@ -56,6 +57,172 @@ public class PlannedActivityStepsShould : BunitContext
             .Select(name => name.TextContent.Trim())
             .ShouldBe(["Clear the counter", "Take out the trash", "Sweep the floor"]);
         cut.FindAll("[data-testid='empty-steps']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ShowStoredCompletionStatesWithAccessibleCheckboxes()
+    {
+        // Arrange
+        RegisterClient();
+        var activity = ActivityWithSteps(firstCompleted: true);
+
+        // Act
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity));
+
+        // Assert
+        var rows = cut.FindAll("[data-testid='step-item']");
+        rows.Count.ShouldBe(2);
+
+        var firstLabel = rows[0].QuerySelector("label[data-testid='step-row-label']")!;
+        firstLabel.TextContent.ShouldContain("Gather notes");
+        firstLabel.QuerySelector("input[type='checkbox'][data-testid='step-completion-checkbox']")!
+            .HasAttribute("checked").ShouldBeTrue();
+        rows[0].QuerySelector("[data-testid='step-name-text']")!
+            .ClassList.Contains("step-name-completed").ShouldBeTrue();
+
+        var secondLabel = rows[1].QuerySelector("label[data-testid='step-row-label']")!;
+        secondLabel.TextContent.ShouldContain("Draft outline");
+        secondLabel.QuerySelector("input[type='checkbox'][data-testid='step-completion-checkbox']")!
+            .HasAttribute("checked").ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void SaveCheckedAndUncheckedStatusForOnlySelectedStep(bool initialStatus, bool updatedStatus)
+    {
+        // Arrange
+        var client = RegisterClient();
+        var activity = ActivityWithSteps(firstCompleted: initialStatus, secondCompleted: initialStatus);
+
+        client.SetStepCompletionAsync(101, 11, updatedStatus, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult(HttpStatusCode.NoContent)));
+
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity));
+
+        // Act
+        cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .Change(updatedStatus);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            _ = client.Received(1).SetStepCompletionAsync(
+                101, 11, updatedStatus, Arg.Any<CancellationToken>());
+
+            var checkboxes = cut.FindAll("[data-testid='step-completion-checkbox']");
+            checkboxes[0].HasAttribute("checked").ShouldBe(updatedStatus);
+            checkboxes[1].HasAttribute("checked").ShouldBe(initialStatus);
+        });
+    }
+
+    [Fact]
+    public async Task KeepSavedStatusWhileCompletionIsPending()
+    {
+        // Arrange
+        var client = RegisterClient();
+
+        var pendingSave = new TaskCompletionSource<ClientResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        client.SetStepCompletionAsync(101, 11, true, Arg.Any<CancellationToken>())
+            .Returns(pendingSave.Task);
+
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, ActivityWithSteps()));
+
+        // Act
+        var changeTask = cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .ChangeAsync(new ChangeEventArgs { Value = true });
+
+        // Assert
+        await cut.WaitForAssertionAsync(() =>
+        {
+            var checkboxes = cut.FindAll("[data-testid='step-completion-checkbox']");
+            checkboxes[0].HasAttribute("checked").ShouldBeFalse();
+            checkboxes[0].HasAttribute("disabled").ShouldBeTrue();
+            checkboxes[1].HasAttribute("disabled").ShouldBeFalse();
+            cut.FindAll("[data-testid='step-completion-spinner']").Count.ShouldBe(1);
+        });
+
+        pendingSave.SetResult(new ClientResult(HttpStatusCode.NoContent));
+
+        await changeTask;
+
+        cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .HasAttribute("checked").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ShowRetrySnackbarAndKeepSavedStatusWhenCompletionFails()
+    {
+        // Arrange
+        var client = RegisterClient();
+        client.SetStepCompletionAsync(101, 11, true, Arg.Any<CancellationToken>())
+            .Returns(
+                Task.FromResult(new ClientResult(
+                    HttpStatusCode.InternalServerError, "Save failed.")),
+                Task.FromResult(new ClientResult(HttpStatusCode.NoContent)));
+
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, ActivityWithSteps()));
+
+        // Act
+        cut.FindAll("[data-testid='step-completion-checkbox']")[0].Change(true);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var checkboxes = cut.FindAll("[data-testid='step-completion-checkbox']");
+            checkboxes[0].HasAttribute("checked").ShouldBeFalse();
+            checkboxes[1].HasAttribute("checked").ShouldBeFalse();
+            cut.Find("[data-testid='step-completion-snackbar'][role='alert']")
+                .TextContent.ShouldContain("Stap kon niet worden opgeslagen.");
+            cut.Find("[data-testid='retry-step-completion-button']")
+                .GetAttribute("aria-label").ShouldBe("Opnieuw opslaan: Gather notes");
+        });
+
+        // Act: retry the same change
+        cut.Find("[data-testid='retry-step-completion-button']").Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            _ = client.Received(2).SetStepCompletionAsync(
+                101, 11, true, Arg.Any<CancellationToken>());
+            cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+                .HasAttribute("checked").ShouldBeTrue();
+            cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task IgnoreLateCompletionResultAfterSwitchingActivity()
+    {
+        // Arrange
+        var client = RegisterClient();
+        var pendingSave = new TaskCompletionSource<ClientResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.SetStepCompletionAsync(101, 11, true, Arg.Any<CancellationToken>())
+            .Returns(pendingSave.Task);
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, ActivityWithSteps()));
+
+        // Act
+        var changeTask = cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .ChangeAsync(new ChangeEventArgs { Value = true });
+        var nextActivity = ActivityWithSteps(firstCompleted: false);
+        nextActivity.Id = 202;
+        cut.Render(parameters => parameters.Add(component => component.Activity,
+            nextActivity));
+        pendingSave.SetResult(new ClientResult(HttpStatusCode.NoContent));
+        await changeTask;
+
+        // Assert
+        cut.FindAll("[data-testid='step-completion-checkbox']")[0]
+            .HasAttribute("checked").ShouldBeFalse();
+        cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
     }
 
     [Theory]
@@ -169,6 +336,26 @@ public class PlannedActivityStepsShould : BunitContext
         var client = Substitute.For<IDayPlanningClient>();
         Services.AddSingleton(client);
         return client;
+    }
+
+    private static PlannedActivityDetailsDto ActivityWithSteps(
+        bool firstCompleted = false, bool secondCompleted = false)
+    {
+        var activity = ActivityWithoutSteps();
+        activity.Steps =
+        [
+            new PlannedActivityStepDto
+            {
+                Id = 11, Name = "Gather notes", SortOrder = 1,
+                IsCompleted = firstCompleted
+            },
+            new PlannedActivityStepDto
+            {
+                Id = 12, Name = "Draft outline", SortOrder = 2,
+                IsCompleted = secondCompleted
+            }
+        ];
+        return activity;
     }
 
     private static PlannedActivityDetailsDto ActivityWithoutSteps() => new()

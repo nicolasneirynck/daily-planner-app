@@ -16,6 +16,9 @@ public interface IDayPlanningClient
         AddPlannedActivityStepRequest request,
         CancellationToken ctx = default);
 
+    Task<ClientResult> SetStepCompletionAsync(
+        int activityId, int stepId, bool isCompleted, CancellationToken ctx = default);
+
     Task<ClientResult> CreateActivityAsync(CreatePlannedActivityRequest request, CancellationToken ctx = default);
 
     Task<ClientResult> UpdateActivityAsync(

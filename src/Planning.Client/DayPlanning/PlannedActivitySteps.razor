@@ -6,10 +6,10 @@
             <circle cx="4" cy="7" r="2" /><circle cx="4" cy="16" r="2" /><circle cx="4" cy="25" r="2" />
             <path d="M11 7h18M11 16h18M11 25h18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
         </svg>
-        
+
         <div>
             <h3 id="step-plan-title">Stappenplan</h3>
-            
+
             <p data-testid="step-count" aria-live="polite">
                 @(_steps.Count == 0 ? "Nog geen stappen" : _steps.Count == 1 ? "1 stap" : $"{_steps.Count} stappen")
             </p>
@@ -39,8 +39,36 @@
             {
                 var step = _steps[index];
                 <li @key="step.Id" data-testid="step-item">
-                    <span class="step-plan-number" data-testid="step-number" aria-hidden="true">@(index + 1)</span>
-                    <span data-testid="step-name-text">@step.Name</span>
+                    <label class="step-plan-row" data-testid="step-row-label"
+                           aria-busy="@(_savingStepIds.Contains(step.Id) ? "true" : "false")">
+
+                        <span class="step-plan-number" data-testid="step-number" aria-hidden="true">
+                            @(index + 1)
+                        </span>
+
+                        <span class="step-plan-name @(step.IsCompleted ? "step-name-completed" : "")"
+                              data-testid="step-name-text">
+                            @step.Name
+                        </span>
+
+                        <span class="step-completion-target @(_savingStepIds.Contains(step.Id) ? "is-saving" : "")">
+                            <input type="checkbox"
+                                   class="step-completion-checkbox"
+                                   data-testid="step-completion-checkbox"
+                                   checked="@step.IsCompleted"
+                                   disabled="@_savingStepIds.Contains(step.Id)"
+                                   @onchange="args => SetStepCompletionAsync(step, args)"/>
+                            <span class="lucide-icon icon-check step-completion-check"
+                                  aria-hidden="true"></span>
+
+                            @if (_savingStepIds.Contains(step.Id))
+                            {
+                                <span class="step-completion-spinner"
+                                      data-testid="step-completion-spinner"
+                                      aria-hidden="true"></span>
+                            }
+                        </span>
+                    </label>
                 </li>
             }
         </ol>
@@ -113,5 +141,19 @@
             <span aria-hidden="true">＋</span>
             Stap toevoegen
         </button>
+    }
+
+    @if (_failedCompletion is not null)
+    {
+        <div class="step-completion-snackbar"
+             data-testid="step-completion-snackbar"
+             role="alert">
+            <span class="step-completion-snackbar-icon" aria-hidden="true">!</span>
+            <span>Stap kon niet worden opgeslagen.</span>
+            <button type="button"
+                    data-testid="retry-step-completion-button"
+                    aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
+                    @onclick="RetryStepCompletionAsync">Opnieuw</button>
+        </div>
     }
 </section>

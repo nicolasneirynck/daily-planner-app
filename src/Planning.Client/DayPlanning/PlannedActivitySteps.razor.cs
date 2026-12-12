@@ -19,6 +19,8 @@ public partial class PlannedActivitySteps
 
     private PlannedActivityDetailsDto? _loadedActivity;
     private List<PlannedActivityStepDto> _steps = [];
+    private readonly HashSet<int> _savingStepIds = [];
+    private FailedStepCompletion? _failedCompletion;
     private StepNameModel _model = new();
     private EditContext _editContext = default!;
     private FieldIdentifier _nameField;
@@ -48,6 +50,8 @@ public partial class PlannedActivitySteps
 
         _loadedActivity = Activity;
         _steps = Activity.Steps.OrderBy(step => step.SortOrder).ToList();
+        _savingStepIds.Clear();
+        _failedCompletion = null;
         _isEditing = false;
         _isSaving = false;
         _focusNameAfterRender = false;
@@ -91,7 +95,7 @@ public partial class PlannedActivitySteps
         _serverNameError = null;
         _saveError = null;
     }
-    
+
     // draait na elke wijziging in het naamveld, nadat @bind de nieuwe tekst in _model.Name heeft gezet
     private void HandleNameInput() 
     {
@@ -103,6 +107,63 @@ public partial class PlannedActivitySteps
     private async Task FocusInvalidNameAsync(EditContext _) =>
         await _nameInput.FocusAsync();
 
+    private Task SetStepCompletionAsync(PlannedActivityStepDto step, ChangeEventArgs args) =>
+        SaveStepCompletionAsync(step, args.Value is true);
+
+    private Task RetryStepCompletionAsync()
+    {
+        var failedCompletion = _failedCompletion;
+        if (failedCompletion is null)
+            return Task.CompletedTask;
+
+        var step = _steps.SingleOrDefault(item => item.Id == failedCompletion.StepId);
+
+        return step is null
+            ? Task.CompletedTask
+            : SaveStepCompletionAsync(step, failedCompletion.IsCompleted);
+    }
+
+    private async Task SaveStepCompletionAsync(PlannedActivityStepDto step, bool isCompleted)
+    {
+        var activity = Activity;
+        if (!ReferenceEquals(activity, _loadedActivity) ||
+            !_savingStepIds.Add(step.Id))
+            return;
+
+        _failedCompletion = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await DayPlanningClient.SetStepCompletionAsync(activity.Id, step.Id, isCompleted);
+
+            if (!ReferenceEquals(activity, _loadedActivity))
+                return;
+
+            if (result.IsSuccess)
+            {
+                step.IsCompleted = isCompleted;
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   or JsonException
+                                   or InvalidOperationException)
+        {
+            Log.Warning(ex,
+                "Could not update completion for step {StepId} in activity {ActivityId}",
+                step.Id, activity.Id);
+        }
+        finally
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+                _savingStepIds.Remove(step.Id);
+        }
+
+        if (ReferenceEquals(activity, _loadedActivity))
+            _failedCompletion = new FailedStepCompletion(step.Id, step.Name, isCompleted);
+    }
+
     private async Task SaveStepAsync()
     {
         if (_isSaving)
@@ -111,14 +172,14 @@ public partial class PlannedActivitySteps
         _isSaving = true;
         _serverNameError = null;
         _saveError = null;
-        
+
         var activity = Activity;
 
         try
         {
             var result = await DayPlanningClient.AddStepAsync(activity.Id,
                 new AddPlannedActivityStepRequest { Name = _model.Name.Trim() });
-            
+
             // beschermen voor laat API-antwoord:
             if (!ReferenceEquals(activity, _loadedActivity))
                 return;
@@ -162,4 +223,6 @@ public partial class PlannedActivitySteps
         [StringLength(250, ErrorMessage = "Gebruik maximaal 250 tekens.")]
         public string Name { get; set; } = string.Empty;
     }
+
+    private sealed record FailedStepCompletion(int StepId, string StepName, bool IsCompleted);
 }
