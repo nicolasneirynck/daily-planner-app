@@ -337,6 +337,10 @@ public class PlannedActivityStepsShould : BunitContext
         });
     }
 
+    /// <summary>
+    /// Registers a substitutable day-planning client in the component's service container.
+    /// </summary>
+    /// <returns>The same client instance used by rendered components.</returns>
     private IDayPlanningClient RegisterClient()
     {
         var client = Substitute.For<IDayPlanningClient>();
@@ -344,6 +348,11 @@ public class PlannedActivityStepsShould : BunitContext
         return client;
     }
 
+    /// <summary>
+    /// Creates an activity with two ordered steps for completion-state scenarios.
+    /// </summary>
+    /// <param name="firstCompleted">The initial completion state of step 11.</param>
+    /// <param name="secondCompleted">The initial completion state of step 12.</param>
     private static PlannedActivityDetailsDto ActivityWithSteps(
         bool firstCompleted = false, bool secondCompleted = false)
     {
@@ -364,6 +373,9 @@ public class PlannedActivityStepsShould : BunitContext
         return activity;
     }
 
+    /// <summary>
+    /// Creates the fixed activity used as a baseline for component tests.
+    /// </summary>
     private static PlannedActivityDetailsDto ActivityWithoutSteps() => new()
     {
         Id = 101,

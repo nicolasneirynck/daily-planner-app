@@ -5,6 +5,10 @@ using Planning.Shared.PlannedActivities;
 
 namespace Planning.Client.DayPlanning;
 
+/// <summary>
+/// Sends day-planning operations to the HTTP API and maps responses to client results.
+/// </summary>
+/// <param name="httpClient">The HTTP client configured for the planning API.</param>
 public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
 {
     async Task<ClientResult<DayPlanningResponse>> IDayPlanningClient.GetDayAsync(
@@ -25,6 +29,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync<PlannedActivityDetailsDto>(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult<PlannedActivityStepDto>> IDayPlanningClient.AddStepAsync(
         int activityId,
         AddPlannedActivityStepRequest request,
@@ -36,6 +41,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync<PlannedActivityStepDto>(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.SetStepCompletionAsync(
         int activityId, int stepId, bool isCompleted, CancellationToken ctx)
     {
@@ -47,6 +53,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx)
     {
@@ -56,6 +63,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.UpdateActivityAsync(
         int activityId,
         UpdatePlannedActivityRequest request,
@@ -67,6 +75,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.SetActivityCompletionAsync(
         int activityId, bool isCompleted, CancellationToken ctx)
     {
@@ -78,6 +87,7 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
         return await ApiResponseReader.ReadAsync(response, ctx);
     }
 
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.DeletePlannedActivityAsync(
         int plannedActivityId, CancellationToken ctx)
     {

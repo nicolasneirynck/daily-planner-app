@@ -7,13 +7,22 @@ using Serilog;
 
 namespace Planning.Client.DayPlanning;
 
+/// <summary>
+/// Displays an activity's steps and saves additions and completion changes.
+/// </summary>
 public partial class PlannedActivitySteps
 {
     [Inject] private IDayPlanningClient DayPlanningClient { get; set; } = default!;
 
+    /// <summary>
+    /// The open activity. A new instance resets the local steps and save state.
+    /// </summary>
     [Parameter, EditorRequired]
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 
+    /// <summary>
+    /// Notifies the parent of the new step count after a step is added.
+    /// </summary>
     [Parameter]
     public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
 
@@ -33,8 +42,15 @@ public partial class PlannedActivitySteps
     private string? _serverNameError;
     private string? _saveError;
 
+    /// <summary>
+    /// Creates the edit context used for step-name validation.
+    /// </summary>
     protected override void OnInitialized() => ResetForm();
 
+    /// <summary>
+    /// Replaces local state only when a different activity instance is supplied.
+    /// Parent rerenders with the same instance retain in-progress edits and saves.
+    /// </summary>
     protected override void OnParametersSet()
     {
         /*
@@ -59,6 +75,10 @@ public partial class PlannedActivitySteps
         ResetForm();
     }
 
+    /// <summary>
+    /// Moves keyboard focus to the step-name field or add button after a UI transition.
+    /// </summary>
+    /// <param name="firstRender">Provided by Blazor; focus is controlled by the pending focus flags.</param>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_focusNameAfterRender)
@@ -74,12 +94,18 @@ public partial class PlannedActivitySteps
         }
     }
 
+    /// <summary>
+    /// Opens the step editor and requests focus on its name field after rendering.
+    /// </summary>
     private void OpenEditor()
     {
         _isEditing = true;
         _focusNameAfterRender = true;
     }
 
+    /// <summary>
+    /// Closes and clears the editor, then restores focus to the add button.
+    /// </summary>
     private void CloseEditor()
     {
         _isEditing = false;
@@ -87,6 +113,9 @@ public partial class PlannedActivitySteps
         ResetForm();
     }
 
+    /// <summary>
+    /// Recreates validation state and clears errors for the step-name form.
+    /// </summary>
     private void ResetForm()
     {
         _model = new StepNameModel();
@@ -97,6 +126,9 @@ public partial class PlannedActivitySteps
     }
 
     // draait na elke wijziging in het naamveld, nadat @bind de nieuwe tekst in _model.Name heeft gezet
+    /// <summary>
+    /// Clears stale errors and notifies the edit context after the step name changes.
+    /// </summary>
     private void HandleNameInput() 
     {
         _serverNameError = null; // oude server- en opslagfouten wissen
@@ -104,9 +136,16 @@ public partial class PlannedActivitySteps
         _editContext.NotifyFieldChanged(_nameField); // melden dat het naamveld veranderd is, veldvalidatie kan opnieuw lopen
     }
 
+    /// <summary>
+    /// Returns focus to the name field when form validation fails.
+    /// </summary>
+    /// <param name="_">The edit context supplied by the form event.</param>
     private async Task FocusInvalidNameAsync(EditContext _) =>
         await _nameInput.FocusAsync();
 
+    /// <summary>
+    /// Retries the failed completion change without changing the displayed saved state first.
+    /// </summary>
     private Task RetryStepCompletionAsync()
     {
         var failedCompletion = _failedCompletion;
@@ -120,6 +159,12 @@ public partial class PlannedActivitySteps
             : SaveStepCompletionAsync(step, failedCompletion.IsCompleted);
     }
 
+    /// <summary>
+    /// Saves one completion change and updates the displayed state only after success.
+    /// Ignores a late response if a different activity has been opened.
+    /// </summary>
+    /// <param name="step">The step the user checks or unchecks.</param>
+    /// <param name="isCompleted">The requested state, which may differ from the last saved state.</param>
     private async Task SaveStepCompletionAsync(PlannedActivityStepDto step, bool isCompleted)
     {
         var activity = Activity;
@@ -161,6 +206,9 @@ public partial class PlannedActivitySteps
             _failedCompletion = new FailedStepCompletion(step.Id, step.Name, isCompleted);
     }
 
+    /// <summary>
+    /// Adds a step and ignores a late API response if another activity has been opened.
+    /// </summary>
     private async Task SaveStepAsync()
     {
         if (_isSaving)
@@ -214,6 +262,9 @@ public partial class PlannedActivitySteps
         }
     }
 
+    /// <summary>
+    /// Holds the step name and its validation rules while the add-step editor is open.
+    /// </summary>
     private sealed class StepNameModel
     {
         [VisibleText(ErrorMessage = "Vul een naam in.")]
@@ -221,5 +272,11 @@ public partial class PlannedActivitySteps
         public string Name { get; set; } = string.Empty;
     }
 
+    /// <summary>
+    /// Retains the requested state for retry while the step keeps its last saved state.
+    /// </summary>
+    /// <param name="StepId">Identifies the step to retry.</param>
+    /// <param name="StepName">Names the step in the retry button's accessible label.</param>
+    /// <param name="IsCompleted">The completion state requested by the user.</param>
     private sealed record FailedStepCompletion(int StepId, string StepName, bool IsCompleted);
 }
