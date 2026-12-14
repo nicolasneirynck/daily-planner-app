@@ -9,7 +9,7 @@ using static Planning.Client.Pages.DayPlanningTestData;
 
 namespace Planning.Client.Pages;
 
-public class PlannedActivityDetailsDialogShould : BunitContext
+public class PlannedActivityDetailsPanelShould : BunitContext
 {
     [Theory]
     [InlineData(false, true)]
@@ -29,9 +29,9 @@ public class PlannedActivityDetailsDialogShould : BunitContext
             cut.Find("[data-testid='activity-open-button']").ShouldNotBeNull());
         cut.Find("[data-testid='activity-open-button']").Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-completion-toggle']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-completion-toggle']")
                 .ShouldNotBeNull());
-        cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-completion-toggle']")
+        cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-completion-toggle']")
             .Click();
 
         // Assert
@@ -74,8 +74,35 @@ public class PlannedActivityDetailsDialogShould : BunitContext
                 .GetAttribute("aria-pressed").ShouldBe("false");
             cut.Find("[data-testid='activity-completion-toggle']")
                 .GetAttribute("aria-pressed").ShouldBe("false");
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [role='alert']")
+            cut.Find("[data-testid='activity-details-panel'] [role='alert']")
                 .TextContent.ShouldContain("Status wijzigen is niet gelukt.");
+        });
+    }
+
+    [Fact]
+    public void ShowDetailsLoadErrorWithoutHidingDayPlanning()
+    {
+        // Arrange
+        var service = RegisterServiceWithActivity(isCompleted: false);
+        service.GetActivityAsync(101, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult<PlannedActivityDetailsDto>(
+                HttpStatusCode.InternalServerError, null)));
+        var cut = Render<DayPlanning>();
+
+        // Act
+        cut.WaitForAssertion(() =>
+            cut.Find("[data-testid='activity-open-button']").ShouldNotBeNull());
+        cut.Find("[data-testid='activity-open-button']").Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("[data-testid='activity-details-panel'] [role='alert']")
+                .TextContent.ShouldContain("De activiteit kon niet geladen worden.");
+            cut.Find(".day-planning-main [data-testid='selected-date']")
+                .ShouldNotBeNull();
+            cut.Find("[data-testid='planned-activity-row']")
+                .ClassList.Contains("is-selected").ShouldBeTrue();
         });
     }
 
@@ -101,7 +128,7 @@ public class PlannedActivityDetailsDialogShould : BunitContext
             cut.Find("[data-testid='activity-open-button']").ShouldNotBeNull());
         cut.Find("[data-testid='activity-open-button']").Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='add-step-button']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='add-step-button']")
                 .ShouldNotBeNull());
         cut.Find("[data-testid='add-step-button']").Click();
         cut.Find("[data-testid='step-name']").Input("Put on walking shoes");
@@ -109,13 +136,13 @@ public class PlannedActivityDetailsDialogShould : BunitContext
         cut.WaitForAssertion(() =>
             cut.Find("[data-testid='step-item']").TextContent
                 .ShouldContain("Put on walking shoes"));
-        cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Sluiten']")
+        cut.Find("[data-testid='activity-details-panel'] button[aria-label='Sluiten']")
             .Click();
 
         // Assert
         cut.WaitForAssertion(() =>
         {
-            cut.FindAll("dialog[aria-label='Activiteit bekijken']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='activity-details-panel']").ShouldBeEmpty();
             cut.Find("[data-testid='day-planning-step-plan-toggle']")
                 .TextContent.ShouldContain("1 stap");
             _ = client.Received(1).AddStepAsync(
@@ -127,8 +154,6 @@ public class PlannedActivityDetailsDialogShould : BunitContext
 
     private IDayPlanningClient RegisterServiceWithActivity(bool isCompleted)
     {
-        JSInterop.SetupModule("./js/activityDialog.js")
-            .SetupVoid("showModal", _ => true);
         var today = DateOnly.FromDateTime(DateTime.Today);
         var morning = Block(1, "Morning", 6, 9);
         morning.Activities =

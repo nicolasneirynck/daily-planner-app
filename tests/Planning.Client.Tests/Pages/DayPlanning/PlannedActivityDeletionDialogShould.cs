@@ -30,7 +30,7 @@ public class PlannedActivityDeletionDialogShould : BunitContext
         // Act
         cut.Find("[data-testid='activity-open-button']").Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-delete-button']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-delete-button']")
                 .ShouldNotBeNull());
         cut.Find("[data-testid='activity-detail-delete-button']").Click();
 
@@ -48,7 +48,7 @@ public class PlannedActivityDeletionDialogShould : BunitContext
 
         // Assert: the activity and its details remain
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
-        cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-name']")
+        cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-name']")
             .TextContent.ShouldBe("Morning walk");
         cut.Find("[data-testid='planned-activity-name']")
             .TextContent.ShouldBe("Morning walk");
@@ -85,7 +85,7 @@ public class PlannedActivityDeletionDialogShould : BunitContext
         cut.Find("[data-testid='activity-open-button']")
             .Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-delete-button']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-delete-button']")
                 .ShouldNotBeNull());
         cut.Find("[data-testid='activity-detail-delete-button']")
             .Click();
@@ -98,7 +98,9 @@ public class PlannedActivityDeletionDialogShould : BunitContext
             _ = service.Received(1).DeletePlannedActivityAsync(
                 101, Arg.Any<CancellationToken>());
 
-            cut.FindAll("dialog[aria-label='Activiteit bekijken']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='activity-details-panel']").ShouldBeEmpty();
+            cut.Find(".day-planning-view").ClassList.Contains("has-side-panel")
+                .ShouldBeFalse();
             cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
             cut.FindAll("[data-testid='planned-activity-name']")
                 .Select(element => element.TextContent.Trim())
@@ -123,7 +125,7 @@ public class PlannedActivityDeletionDialogShould : BunitContext
         // Act
         cut.Find("[data-testid='activity-open-button']").Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-delete-button']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-delete-button']")
                 .ShouldNotBeNull());
         cut.Find("[data-testid='activity-detail-delete-button']").Click();
         cut.Find("[data-testid='confirm-delete-button']").Click();
@@ -135,7 +137,7 @@ public class PlannedActivityDeletionDialogShould : BunitContext
                 .TextContent.ShouldContain("Verwijderen is niet gelukt.");
             cut.Find("[data-testid='planned-activity-name']")
                 .TextContent.ShouldBe("Morning walk");
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-name']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-name']")
                 .TextContent.ShouldBe("Morning walk");
             _ = service.Received(1).DeletePlannedActivityAsync(
                 101, Arg.Any<CancellationToken>());

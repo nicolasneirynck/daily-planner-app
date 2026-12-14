@@ -11,9 +11,9 @@ using static Planning.Client.Pages.DayPlanningTestData;
 
 namespace Planning.Client.Pages;
 
-public class PlannedActivityEditDialogShould : BunitContext
+public class PlannedActivityEditPanelShould : BunitContext
 {
-    public PlannedActivityEditDialogShould()
+    public PlannedActivityEditPanelShould()
     {
         JSInterop.SetupModule("./js/activityDialog.js")
             .SetupVoid("showModal", _ => true);
@@ -64,11 +64,11 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
 
         // Assert
-        var dialog = cut.Find("[role='dialog']");
-        dialog.TextContent.ShouldContain("Activiteit aanpassen");
+        var panel = cut.Find("[data-testid='activity-form-panel']");
+        panel.TextContent.ShouldContain("Activiteit aanpassen");
 
         ((IHtmlInputElement)cut.Find("[data-testid='activity-name']"))
             .Value.ShouldBe("Morning walk");
@@ -154,9 +154,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-name']").Change("Evening walk");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -167,7 +167,7 @@ public class PlannedActivityEditDialogShould : BunitContext
                     request.Name == "Evening walk"),
                 Arg.Any<CancellationToken>());
 
-            cut.Find("dialog[aria-label='Activiteit bekijken']")
+            cut.Find("[data-testid='activity-details-panel']")
                 .TextContent.ShouldContain("Evening walk");
             cut.Find("[data-testid='planned-activity-name']")
                 .TextContent.ShouldBe("Evening walk");
@@ -236,9 +236,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-description']").Change(editedDescription);
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -249,12 +249,12 @@ public class PlannedActivityEditDialogShould : BunitContext
                     request.Description == expectedDescription),
                 Arg.Any<CancellationToken>());
 
-            cut.Find("dialog[aria-label='Activiteit bekijken']")
+            cut.Find("[data-testid='activity-details-panel']")
                 .ShouldNotBeNull();
         });
 
         // Act: reopen the saved activity
-        cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Bewerken']")
+        cut.Find("[data-testid='activity-details-panel'] button[aria-label='Bewerken']")
             .Click();
 
         // Assert
@@ -323,9 +323,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-important']").Change(expectedImportance);
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -336,9 +336,9 @@ public class PlannedActivityEditDialogShould : BunitContext
                     request.IsImportant == expectedImportance),
                 Arg.Any<CancellationToken>());
 
-            cut.Find("dialog[aria-label='Activiteit bekijken']")
+            cut.Find("[data-testid='activity-details-panel']")
                 .ShouldNotBeNull();
-            cut.FindAll("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-importance']")
+            cut.FindAll("[data-testid='activity-details-panel'] [data-testid='activity-detail-importance']")
                 .Count.ShouldBe(expectedImportance ? 1 : 0);
             cut.FindAll("[data-testid='planned-activity-row'] [data-testid='activity-important-flag']")
                 .Count.ShouldBe(expectedImportance ? 1 : 0);
@@ -404,10 +404,10 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-date']")
             .Change(tomorrow.ToString("yyyy-MM-dd"));
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -420,7 +420,7 @@ public class PlannedActivityEditDialogShould : BunitContext
 
             _ = service.Received(1).GetDayAsync(
                 tomorrow, Arg.Any<CancellationToken>());
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-date']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-date']")
                 .TextContent.ShouldContain(tomorrow.ToString(
                     "d MMMM yyyy", CultureInfo.GetCultureInfo("nl-BE")));
             cut.Find("[data-testid='planned-activity-name']")
@@ -486,9 +486,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-time-block']").Change("2");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -499,7 +499,7 @@ public class PlannedActivityEditDialogShould : BunitContext
                     request.TimeBlockId == 2),
                 Arg.Any<CancellationToken>());
 
-            cut.Find("dialog[aria-label='Activiteit bekijken'] [data-testid='activity-detail-time-block']")
+            cut.Find("[data-testid='activity-details-panel'] [data-testid='activity-detail-time-block']")
                 .TextContent.ShouldContain("Middag");
             cut.FindAll("[data-testid='time-block-1'] [data-testid='planned-activity-row']")
                 .ShouldBeEmpty();
@@ -516,9 +516,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-name']").Change("Evening walk");
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Terug']").Click();
 
         // Assert: closing requires confirmation and preserves the edited value
         cut.Find("[role='alertdialog']").TextContent
@@ -534,14 +534,14 @@ public class PlannedActivityEditDialogShould : BunitContext
         cut.Find("[data-testid='discard-changes-button']").Click();
 
         // Assert: the original activity remains
-        cut.Find("dialog[aria-label='Activiteit bekijken']")
+        cut.Find("[data-testid='activity-details-panel']")
             .TextContent.ShouldContain("Morning walk");
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
         cut.Find("[data-testid='planned-activity-name']")
             .TextContent.ShouldBe("Morning walk");
 
         // Act: reopen the edit form
-        cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Bewerken']")
+        cut.Find("[data-testid='activity-details-panel'] button[aria-label='Bewerken']")
             .Click();
 
         // Assert
@@ -557,11 +557,11 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        OpenEditPanel(cut);
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Terug']").Click();
 
         // Assert
-        cut.Find("dialog[aria-label='Activiteit bekijken']")
+        cut.Find("[data-testid='activity-details-panel']")
             .TextContent.ShouldContain("Morning walk");
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
     }
@@ -609,9 +609,9 @@ public class PlannedActivityEditDialogShould : BunitContext
         var cut = Render<DayPlanning>();
 
         // Act
-        OpenEditDialog(cut);
+        OpenEditPanel(cut);
         cut.Find("[data-testid='activity-name']").Change("Evening walk");
-        var submitTask = cut.Find("[role='dialog'] form").SubmitAsync();
+        var submitTask = cut.Find("[data-testid='activity-form-panel'] form").SubmitAsync();
 
         // Assert: saving is in progress
         await cut.WaitForAssertionAsync(() =>
@@ -637,13 +637,13 @@ public class PlannedActivityEditDialogShould : BunitContext
         });
     }
 
-    private static void OpenEditDialog(IRenderedComponent<DayPlanning> cut)
+    private static void OpenEditPanel(IRenderedComponent<DayPlanning> cut)
     {
         cut.Find("[data-testid='activity-open-button']").Click();
         cut.WaitForAssertion(() =>
-            cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Bewerken']")
+            cut.Find("[data-testid='activity-details-panel'] button[aria-label='Bewerken']")
                 .ShouldNotBeNull());
-        cut.Find("dialog[aria-label='Activiteit bekijken'] button[aria-label='Bewerken']")
+        cut.Find("[data-testid='activity-details-panel'] button[aria-label='Bewerken']")
             .Click();
     }
 

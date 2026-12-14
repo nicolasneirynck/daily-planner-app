@@ -46,7 +46,7 @@
     cursor: pointer;
 }
 
-.global-add-activity.desktop-activity-action {
+.global-add-activity.panel-activity-action {
     display: none;
 }
 
@@ -66,14 +66,6 @@
 }
 
 @media (min-width: 769px) {
-    .global-add-activity.mobile-activity-action {
-        display: none;
-    }
-
-    .global-add-activity.desktop-activity-action {
-        display: flex;
-    }
-
     .day-planning-header h1 {
         font-size: 2.25rem;
     }
@@ -110,6 +102,14 @@
 }
 
 @media (min-width: 1200px) {
+    .global-add-activity.page-activity-action {
+        display: none;
+    }
+
+    .global-add-activity.panel-activity-action {
+        display: flex;
+    }
+
     .day-planning-header {
         display: grid;
         /* De eerste kolom krijgt de overblijvende ruimte (1fr). Door minmax(0, ...) mag ze ook krimpen wanneer de header smal is.
@@ -128,5 +128,50 @@
         grid-row: 1 / span 2; /* laat haar vanaf rij 1 over twee rijen lopen*/
         align-self: center; /* centreert haar verticaal binnen deze 2 rijen*/
         margin-top: 0;
+    }
+
+    .day-planning-view.has-side-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+        height: calc(100dvh - 4.5rem);
+        min-height: 0;
+        margin: -3rem;
+    }
+
+    .day-planning-view.has-side-panel .day-planning-main {
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 2rem 2.25rem;
+        border-right: 1px solid var(--card-border);
+    }
+
+    .day-planning-view.has-side-panel .day-planning-details {
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .day-planning-view.has-side-panel .day-planning-header {
+        display: block;
+    }
+
+    .day-planning-view.has-side-panel .day-navigation-slot {
+        flex-wrap: wrap;
+        margin-top: 1.25rem;
+    }
+}
+
+@media (max-width: 1199px) {
+    .day-planning-view.has-side-panel .day-planning-main {
+        display: none;
+    }
+
+    .day-planning-view.has-side-panel .day-planning-details {
+        position: fixed;
+        z-index: 30;
+        inset: 0;
+        height: 100dvh;
     }
 }

@@ -8,8 +8,17 @@ using Serilog;
 
 namespace Planning.Client.Pages;
 
+/// <summary>Coordinates the selected day, its activity cards, and the desktop side panel.</summary>
 public partial class DayPlanning
 {
+    private enum PanelState
+    {
+        Closed,
+        Viewing,
+        Creating,
+        Editing
+    }
+
     private DateOnly _selectedDate = DateOnly.FromDateTime(DateTime.Today);
     private IReadOnlyList<TimeBlockDto> _timeBlocks = [];
     private bool _isLoading = true;
@@ -17,8 +26,10 @@ public partial class DayPlanning
     private int _dayLoadVersion;
     private readonly HashSet<int> _completionUpdatesInProgress = [];
     private int? _completionErrorActivityId;
-    private bool _isActivityFormOpen;
+    private PanelState _panelState;
+    private int _activityFormVersion;
     private PlannedActivityDetailsDto? _selectedActivityDetails;
+    private int? _selectedActivityId;
     private bool _isActivityDetailsLoading;
     private string? _activityDetailsError;
     private bool _isUpdatingDetailsCompletion;
@@ -31,16 +42,22 @@ public partial class DayPlanning
     private bool _restoreFocusAfterCancel;
     private ElementReference _globalAddButton;
     private ElementReference _activityFormTrigger;
+    private ActivityForm? _activeActivityForm;
+    private Func<Task>? _pendingPlanningAction;
     
     [Inject] public required IDayPlanningClient DayPlanningService { get; set; }
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
-    [SupplyParameterFromQuery(Name = "date")] // leest /dayplanning?date=2026-11-24 uit => DateQuery wordt dan de string "2026-11-24".
+    /// <summary>The optional date from the page URL in yyyy-MM-dd format.</summary>
+    [SupplyParameterFromQuery(Name = "date")]
     public string? DateQuery { get; set; }
 
     private string NewActivityUrl =>
         $"/dayplanning/activities/new?date={_selectedDate:yyyy-MM-dd}";
+
+    private bool IsSidePanelOpen => _panelState != PanelState.Closed;
+    private bool IsActivityFormOpen => _panelState is PanelState.Creating or PanelState.Editing;
 
     private string DetailsDeleteConfirmationMessage =>
         $"“{_selectedActivityDetails?.Name}” wordt verwijderd uit je dagplanning.";
@@ -71,6 +88,7 @@ public partial class DayPlanning
             await _activityFormTrigger.FocusAsync();
     }
 
+    /// <summary>Formats the selected date with a Dutch weekday and month.</summary>
     private static string FormatSelectedDate(DateOnly date)
     {
         var culture = CultureInfo.GetCultureInfo("nl-BE");
@@ -78,6 +96,7 @@ public partial class DayPlanning
         return $"{char.ToUpper(text[0], culture)}{text[1..]}"; // char.ToUpper kan van de cultuur afhangen. De letter i wordt bijvoorbeeld I volgens de meeste taalregels, maar İ in het Turks.
     }
 
+    /// <summary>Loads the requested day and ignores responses superseded by a newer day request.</summary>
     private async Task LoadDayAsync(DateOnly date)
     {
         var dayLoadVersion = ++_dayLoadVersion; // verhoogt _dayLoadVersion eerst met 1 en daarna nieuwe waarde opslaan in dayLoadVersion
@@ -123,6 +142,7 @@ public partial class DayPlanning
         }
     }
 
+    /// <summary>Loads another day and updates the date in the URL.</summary>
     private async Task SelectDateAsync(DateOnly date)
     {
         var requestedDayLoadVersion = _dayLoadVersion + 1;
@@ -133,11 +153,13 @@ public partial class DayPlanning
         Navigation.NavigateTo($"/dayplanning?date={date:yyyy-MM-dd}");
     }
 
+    /// <summary>Updates an activity's completion status in the day planning.</summary>
     private async Task ToggleActivityCompletionAsync(PlannedActivityDto activity)
     {
         if (!_completionUpdatesInProgress.Add(activity.Id)) // geeft true terug als ID nieuw is
             return;
 
+        var dayLoadVersion = _dayLoadVersion;
         _completionErrorActivityId = null;
         var newStatus = !activity.IsCompleted;
 
@@ -148,6 +170,8 @@ public partial class DayPlanning
             if (result.IsSuccess)
             {
                 activity.IsCompleted = newStatus;
+                if (dayLoadVersion == _dayLoadVersion && _selectedActivityDetails?.Id == activity.Id)
+                    _selectedActivityDetails.IsCompleted = newStatus;
                 return;
             }
         }
@@ -165,6 +189,7 @@ public partial class DayPlanning
         _completionErrorActivityId = activity.Id;
     }
 
+    /// <summary>Updates completion in the details panel and synchronizes the day-planning card.</summary>
     private async Task ToggleDetailsCompletionAsync()
     {
         if (_selectedActivityDetails is null || _isUpdatingDetailsCompletion)
@@ -209,6 +234,7 @@ public partial class DayPlanning
             _detailsCompletionError = true;
     }
 
+    /// <summary>Updates the step count shown in the day planning after a details change.</summary>
     private void UpdateDayActivityStepCount((int ActivityId, int StepCount) change)
     {
         if (_selectedActivityDetails?.Id != change.ActivityId)
@@ -222,22 +248,63 @@ public partial class DayPlanning
             dayActivity.StepCount = change.StepCount;
     }
 
+    /// <summary>
+    /// Runs a planning action immediately or defers it until an open form can close.
+    /// </summary>
+    /// <param name="action">The action to run after any required close confirmation.</param>
+    private async Task RequestPlanningActionAsync(Func<Task> action)
+    {
+        if (!IsActivityFormOpen)
+        {
+            await action();
+            return;
+        }
+
+        if (_activeActivityForm is null || _activeActivityForm.IsBusy)
+            return;
+
+        _pendingPlanningAction = action;
+
+        await _activeActivityForm.RequestCloseFromPlanningAsync();
+    }
+
+    /// <summary>Opens a new activity form after handling any form that is already open.</summary>
+    private Task RequestAddActivityAsync(int? timeBlockId, ElementReference trigger) =>
+        RequestPlanningActionAsync(() =>
+        {
+            OpenActivityForm(timeBlockId, trigger);
+            return Task.CompletedTask;
+        });
+
+    /// <summary>Discards the deferred action when the user chooses to keep editing.</summary>
+    private void ClearPendingPlanningAction() => _pendingPlanningAction = null;
+
+    /// <summary>Opens a new-activity form for the chosen time block and remembers its trigger for focus restoration.</summary>
     private void OpenActivityForm(int? timeBlockId, ElementReference trigger)
     {
         ClearActivityDetails();
+        _activityFormVersion++;
+        _panelState = PanelState.Creating;
         _activityFormTrigger = trigger;
         _initialTimeBlockId = timeBlockId;
         _restoreFocusAfterCancel = false;
-        _isActivityFormOpen = true;
     }
 
+    /// <summary>Loads the selected activity while preventing stale responses from replacing a newer selection.</summary>
     private async Task OpenActivityDetailsAsync(int activityId, ElementReference trigger)
     {
         _activityFormTrigger = trigger;
         var detailsLoadVersion = ++_activityDetailsLoadVersion;
+        _panelState = PanelState.Viewing;
+        _selectedActivityId = activityId;
         _selectedActivityDetails = null;
         _isActivityDetailsLoading = true;
         _activityDetailsError = null;
+        _isUpdatingDetailsCompletion = false;
+        _detailsCompletionError = false;
+        _showDetailsDeleteConfirmation = false;
+        _isDeletingDetails = false;
+        _detailsDeleteError = null;
 
         try
         {
@@ -270,6 +337,8 @@ public partial class DayPlanning
     private void ClearActivityDetails()
     {
         _activityDetailsLoadVersion++;
+        _panelState = PanelState.Closed;
+        _selectedActivityId = null;
         _selectedActivityDetails = null;
         _activityDetailsError = null;
         _isActivityDetailsLoading = false;
@@ -280,18 +349,21 @@ public partial class DayPlanning
         _detailsDeleteError = null;
     }
 
+    /// <summary>Closes the details panel and restores focus to the day planning.</summary>
     private void CloseActivityDetails()
     {
         ClearActivityDetails();
         _restoreFocusAfterCancel = true;
     }
 
+    /// <summary>Requests confirmation before deleting the selected activity.</summary>
     private void ShowDetailsDeleteConfirmation()
     {
         _detailsDeleteError = null;
         _showDetailsDeleteConfirmation = true;
     }
 
+    /// <summary>Dismisses delete confirmation unless deletion is in progress.</summary>
     private void CancelDetailsDeleteConfirmation()
     {
         if (_isDeletingDetails)
@@ -301,6 +373,7 @@ public partial class DayPlanning
         _detailsDeleteError = null;
     }
 
+    /// <summary>Deletes the selected activity and reloads the day planning.</summary>
     private async Task DeleteFromDetailsAsync()
     {
         if (_isDeletingDetails || _selectedActivityDetails is not { } details)
@@ -340,31 +413,43 @@ public partial class DayPlanning
             _detailsDeleteError = "Verwijderen is niet gelukt. Probeer het opnieuw.";
     }
 
-    private void OpenEditDialog()
+    /// <summary>Shows the selected activity's edit form in the side panel.</summary>
+    private void OpenEditPanel()
     {
         if (_selectedActivityDetails is null)
             return;
 
+        _activityFormVersion++;
+        _panelState = PanelState.Editing;
         _initialTimeBlockId = _selectedActivityDetails.TimeBlockId;
         _restoreFocusAfterCancel = false;
-        _isActivityFormOpen = true;
     }
     
+    /// <summary>Clears the form state, including any pending planning action.</summary>
     private void CloseActivityForm()
     {
-        _isActivityFormOpen = false;
+        _panelState = _selectedActivityId is null
+            ? PanelState.Closed
+            : PanelState.Viewing;
         _initialTimeBlockId = null;
+        _activeActivityForm = null;
+        _pendingPlanningAction = null;
     }
 
-    private void CancelActivityForm()
+    /// <summary>Closes the form and runs any deferred planning action.</summary>
+    private async Task CancelActivityForm()
     {
-        if (!_isActivityFormOpen)
+        if (!IsActivityFormOpen)
             return;
 
+        var pendingAction = _pendingPlanningAction;
         CloseActivityForm();
-        _restoreFocusAfterCancel = _selectedActivityDetails is null;
+        _restoreFocusAfterCancel = pendingAction is null;
+        if (pendingAction is not null)
+            await pendingAction();
     }
 
+    /// <summary>Reloads the saved day and reopens an edited activity in the details panel.</summary>
     private async Task ActivitySavedAsync(DateOnly date)
     {
         var editedActivityId = _selectedActivityDetails?.Id;
@@ -376,6 +461,7 @@ public partial class DayPlanning
             await OpenActivityDetailsAsync(editedActivityId.Value, default);
     }
 
+    /// <summary>Closes the form and reloads the day after an activity is deleted.</summary>
     private async Task ActivityDeletedAsync(DateOnly date)
     {
         CloseActivityForm();

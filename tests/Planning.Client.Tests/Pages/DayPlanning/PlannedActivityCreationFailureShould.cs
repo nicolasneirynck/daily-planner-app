@@ -12,12 +12,6 @@ namespace Planning.Client.Pages;
 
 public class PlannedActivityCreationFailureShould : BunitContext
 {
-    public PlannedActivityCreationFailureShould()
-    {
-        JSInterop.SetupModule("./js/activityDialog.js")
-            .SetupVoid("showModal", _ => true);
-    }
-
     [Fact]
     public void ShowSaveErrorAndKeepFormOpenWhenSavingFails()
     {
@@ -40,13 +34,13 @@ public class PlannedActivityCreationFailureShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
         {
             var name = (IHtmlInputElement)cut.Find(
-                "[role='dialog'] [data-testid='activity-name']");
+                "[data-testid='activity-form-panel'] [data-testid='activity-name']");
             name.Value.ShouldBe("Read a book");
 
             cut.Find("[data-testid='activity-save-error']")
@@ -77,7 +71,7 @@ public class PlannedActivityCreationFailureShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>

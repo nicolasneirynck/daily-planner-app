@@ -88,6 +88,13 @@
     line-height: 1.4;
 }
 
+@media (min-width: 1200px) {
+    .planned-activity-list > li.is-selected {
+        border-color: var(--accent-coral);
+        background: #f7e4db;
+    }
+}
+
 .planned-activity-main {
     position: relative;
     display: grid;
@@ -109,7 +116,7 @@
     cursor: pointer;
 }
 
-.activity-open-button.desktop-activity-action {
+.activity-open-button.panel-activity-action {
     display: none;
 }
 
@@ -221,7 +228,7 @@
     cursor: pointer;
 }
 
-.time-block-add-activity.desktop-activity-action {
+.time-block-add-activity.panel-activity-action {
     display: none;
 }
 
@@ -255,20 +262,22 @@
     }
 }
 
-@media (min-width: 769px) {
-    .activity-open-button.mobile-activity-action {
+@media (min-width: 1200px) {
+    .time-block-add-activity.page-activity-action {
         display: none;
     }
 
-    .activity-open-button.desktop-activity-action {
-        display: block;
-    }
-
-    .time-block-add-activity.mobile-activity-action {
-        display: none;
-    }
-
-    .time-block-add-activity.desktop-activity-action {
+    .time-block-add-activity.panel-activity-action {
         display: flex;
+    }
+}
+
+@media (min-width: 1200px) {
+    .activity-open-button.page-activity-action {
+        display: none;
+    }
+
+    .activity-open-button.panel-activity-action {
+        display: block;
     }
 }

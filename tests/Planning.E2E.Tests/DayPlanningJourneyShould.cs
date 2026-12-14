@@ -63,6 +63,7 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
         var activityName = $"Read a book {Guid.NewGuid():N}";
         var activityDescription = "Bring the library card";
 
+        await Page.SetViewportSizeAsync(1440, 900);
         await LogInToDayPlanningAsync();
 
         /* AriaRole.Region betekent: zoek een benoemd gedeelte van de pagina.
@@ -94,9 +95,39 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
         await activity.GetByTestId("activity-open-button").ClickAsync();
 
         // Assert: the saved description is available
-        var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Activiteit bekijken" });
-        await Expect(dialog.GetByTestId("activity-detail-description"))
+        var detailsPanel = Page.GetByTestId("activity-details-panel");
+        await Expect(detailsPanel.GetByTestId("activity-detail-description"))
             .ToHaveTextAsync(activityDescription);
+        await Expect(Page.GetByTestId("selected-date")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ShowActivityAsPageBelowSplitViewBreakpoint()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today);
+        await Page.SetViewportSizeAsync(1199, 900);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        var pageLink = activity.GetByTestId("mobile-activity-open-link");
+        var pageUrl = await pageLink.GetAttributeAsync("href");
+
+        // Act
+        await Expect(pageLink).ToBeVisibleAsync();
+        await pageLink.ClickAsync();
+
+        // Assert
+        await Expect(Page).ToHaveURLAsync($"{BaseUrl}{pageUrl}");
+        await Expect(Page.Locator(".activity-details-page")).ToBeVisibleAsync();
+        await Expect(Page.GetByTestId("activity-detail-name"))
+            .ToHaveTextAsync(activityName);
+        await Expect(Page.GetByTestId("activity-details-panel")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -309,6 +340,7 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
 
         await DayPlanningTestData.SeedMorningActivityAsync(
             environment, originalName, today);
+        await Page.SetViewportSizeAsync(1440, 900);
         await LogInToDayPlanningAsync();
 
         var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
@@ -317,10 +349,10 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
 
         // Act
         await activity.GetByTestId("activity-open-button").ClickAsync();
-        var detailsDialog = Page.GetByRole(
-            AriaRole.Dialog, new() { Name = "Activiteit bekijken" });
-        await detailsDialog.GetByRole(AriaRole.Button, new() { Name = "Bewerken" })
+        var detailsPanel = Page.GetByTestId("activity-details-panel");
+        await detailsPanel.GetByRole(AriaRole.Button, new() { Name = "Bewerken" })
             .ClickAsync();
+        await Expect(Page.GetByTestId("activity-form-panel")).ToBeVisibleAsync();
         await Page.GetByTestId("activity-name").FillAsync(editedName);
         await Page.GetByTestId("activity-description")
             .FillAsync(editedDescription);
@@ -337,7 +369,7 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
                         && response.Status == 204);
 
         // Assert: the update appears on its new day and in its new time block
-        await Expect(detailsDialog.GetByTestId("activity-detail-name"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-name"))
             .ToHaveTextAsync(editedName);
         await Expect(Page.GetByTestId("selected-date"))
             .ToHaveTextAsync(ExpectedDateLabel(tomorrow));
@@ -360,18 +392,18 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
         await Expect(editedActivity.GetByTestId("activity-important-flag"))
             .ToBeVisibleAsync();
         await editedActivity.GetByTestId("activity-open-button").ClickAsync();
-        await Expect(detailsDialog.GetByTestId("activity-detail-name"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-name"))
             .ToHaveTextAsync(editedName);
-        await Expect(detailsDialog.GetByTestId("activity-detail-description"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-description"))
             .ToHaveTextAsync(editedDescription);
-        await Expect(detailsDialog.GetByTestId("activity-detail-date"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-date"))
             .ToContainTextAsync(tomorrow.ToString(
                 "d MMMM yyyy", CultureInfo.GetCultureInfo("nl-BE")));
-        await Expect(detailsDialog.GetByTestId("activity-detail-time-block"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-time-block"))
             .ToContainTextAsync("Middag");
-        await Expect(detailsDialog.GetByTestId("activity-detail-importance"))
+        await Expect(detailsPanel.GetByTestId("activity-detail-importance"))
             .ToBeVisibleAsync();
-        await Expect(detailsDialog.Locator("input, textarea, select"))
+        await Expect(detailsPanel.Locator("input, textarea, select"))
             .ToHaveCountAsync(0);
     }
 
@@ -386,6 +418,7 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
             environment, selectedName, today);
         await DayPlanningTestData.SeedMorningActivityAsync(
             environment, otherName, today);
+        await Page.SetViewportSizeAsync(1440, 900);
         await LogInToDayPlanningAsync();
 
         var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
@@ -396,18 +429,17 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
 
         // Act: open the activity and cancel deletion
         await selected.GetByTestId("activity-open-button").ClickAsync();
-        var detailsDialog = Page.GetByRole(
-            AriaRole.Dialog, new() { Name = "Activiteit bekijken" });
-        await detailsDialog.GetByTestId("activity-detail-delete-button").ClickAsync();
+        var detailsPanel = Page.GetByTestId("activity-details-panel");
+        await detailsPanel.GetByTestId("activity-detail-delete-button").ClickAsync();
 
         // Assert: confirmation is shown before deletion
         await Expect(Page.GetByRole(AriaRole.Alertdialog)).ToBeVisibleAsync();
         await Page.GetByTestId("cancel-delete-button").ClickAsync();
-        await Expect(detailsDialog).ToBeVisibleAsync();
+        await Expect(detailsPanel).ToBeVisibleAsync();
         await Expect(selected).ToBeVisibleAsync();
 
         // Act: confirm deletion
-        await detailsDialog.GetByTestId("activity-detail-delete-button").ClickAsync();
+        await detailsPanel.GetByTestId("activity-detail-delete-button").ClickAsync();
         /* Begin vóór de klik naar de DELETE-response te luisteren, zodat ook een snel
          serverantwoord wordt opgevangen. De test wacht op dat antwoord voordat hij verdergaat. */
         await Page.RunAndWaitForResponseAsync(
@@ -417,7 +449,9 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
                         && response.Status == 204);
 
         // Assert: only the selected activity disappeared
-        await Expect(detailsDialog).ToHaveCountAsync(0);
+        await Expect(detailsPanel).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".day-planning-view.has-side-panel"))
+            .ToHaveCountAsync(0);
         await Expect(selected).ToHaveCountAsync(0);
         await Expect(other).ToBeVisibleAsync();
 
@@ -476,23 +510,26 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
-    public async Task CloseDesktopActivityFormDialogWithEscapeAndRestoreTriggerFocus()
+    public async Task CloseDesktopActivityFormPanelAndRestoreTriggerFocus()
     {
         // Arrange
         await DayPlanningTestData.EnsureTimeBlocksAsync(environment);
+        await Page.SetViewportSizeAsync(1440, 900);
         await LogInToDayPlanningAsync();
 
         var addButton = Page.GetByTestId("global-add-activity-button");
         await addButton.ClickAsync();
-        var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Activiteit toevoegen" });
-        await Expect(dialog).ToHaveAttributeAsync("open", "");
-        await Expect(dialog.GetByTestId("activity-name")).ToBeFocusedAsync();
+        var formPanel = Page.GetByTestId("activity-form-panel");
+        await Expect(formPanel).ToBeVisibleAsync();
+        await Expect(formPanel.GetByRole(AriaRole.Heading, new() { Name = "Activiteit toevoegen" }))
+            .ToBeFocusedAsync();
 
         // Act
-        await Page.Keyboard.PressAsync("Escape");
+        await formPanel.GetByRole(AriaRole.Button, new() { Name = "Sluiten" })
+            .ClickAsync();
 
         // Assert
-        await Expect(dialog).ToHaveCountAsync(0); // na escape-toets is het formulier gesloten en uit de pagina verdwenen
+        await Expect(formPanel).ToHaveCountAsync(0);
         await Expect(addButton).ToBeFocusedAsync();
     }
 

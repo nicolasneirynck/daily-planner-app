@@ -37,6 +37,7 @@
     [Parameter, EditorRequired] public string ConfirmText { get; set; } = default!;
     [Parameter, EditorRequired] public string CancelTestId { get; set; } = default!;
     [Parameter, EditorRequired] public string ConfirmTestId { get; set; } = default!;
+    /// <summary>Disables confirmation while an operation is already in progress.</summary>
     [Parameter] public bool ConfirmDisabled { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
