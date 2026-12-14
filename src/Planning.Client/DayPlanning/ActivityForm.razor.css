@@ -8,6 +8,49 @@
     background: var(--background);
 }
 
+.activity-form-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 1.5rem 2rem 1rem;
+}
+
+.activity-form-panel .activity-form-content,
+.activity-form-panel ::deep .activity-form-edit {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.activity-form-panel header {
+    flex: none;
+    justify-content: space-between;
+}
+
+.activity-form-panel .activity-form-fields {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding-right: 0.25rem;
+}
+
+.activity-form-panel .activity-form-actions {
+    flex: none;
+    padding-top: 1rem;
+    border-top: 1px solid var(--card-border);
+}
+
+.activity-form-panel .activity-form-submit {
+    margin-top: 0;
+}
+
 @media (max-width: 768px) {
     .activity-form-page {
         display: flex;
@@ -45,32 +88,11 @@
     }
 }
 
-.activity-form-modal {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    overflow-y: auto;
-    padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
-    border-radius: 0;
-}
-
-.activity-form-modal::backdrop {
-    background: rgb(25 34 49 / 35%);
-}
-
 .activity-form header {
     display: flex;
     align-items: center;
     gap: 1rem;
     margin-bottom: 1.25rem;
-}
-
-.activity-form-modal header {
-    justify-content: space-between;
 }
 
 .activity-form-page header {
@@ -313,69 +335,6 @@
     .activity-schedule-field {
         min-width: 0;
     }
-
-    .activity-form-modal {
-        display: flex;
-        flex-direction: column;
-        width: min(680px, calc(100vw - 3rem)); /* Op een breed scherm wordt de modal dus 680 px. Op een smaller scherm krimpt hij mee, met ongeveer 1,5 rem ruimte links en rechts */
-        height: max-content;
-        max-height: calc(100dvh - 3rem);
-        margin: auto;
-        overflow: hidden;
-        padding: 1.75rem;
-        border-radius: 1.5rem;
-    }
-
-    .activity-form-modal .activity-form-content,
-    .activity-form-modal ::deep .activity-form-edit {
-        display: flex;
-        flex: 1 1 auto; /* flex-grow: 1: mag beschikbare ruimte innemen; flex-shrink: 1; mag krimpen als er te weinig ruimte is; flex-basis:auto; begint bij de grootte van eigen inhoud */
-        flex-direction: column;
-        min-height: 0;
-    }
-
-    .activity-form-modal header {
-        flex: none;
-    }
-
-    .activity-form-modal .activity-form-fields {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-    }
-
-    .activity-form-modal .activity-form-actions {
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        margin-top: 2rem;
-        padding-top: 1.25rem;
-        border-top: 1px solid #e5e0dc;
-    }
-
-    .activity-form-modal .activity-form-actions button {
-        width: auto;
-        margin-top: 0;
-    }
-
-    .activity-form-modal .activity-delete-trigger {
-        margin-right: auto;
-    }
-}
-
-.activity-form-cancel {
-    width: 100%;
-    min-height: 3rem;
-    margin-top: 1rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid #d8ccc1;
-    border-radius: 0.75rem;
-    background: transparent;
-    color: #192231;
-    font: inherit;
-    cursor: pointer;
 }
 
 .activity-delete-trigger {

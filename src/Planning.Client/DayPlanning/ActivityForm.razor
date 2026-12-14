@@ -4,7 +4,7 @@
     @<div> ... </div> maakt die opmaak aan
     formContent is de variabele. Verderop toont @formContent de inhoud op die plek.
 
-    Zo kun je dezelfde formuliervelden in een paginacontainer of een modal plaatsen
+    Zo kun je dezelfde formuliervelden in een pagina of zijpaneel plaatsen
     zonder de veldopmaak twee keer te schrijven
 *@
 @{
@@ -21,16 +21,18 @@
         }
         else
         {
-            <h2 id="activity-form-title">
+            <h2 id="activity-form-title"
+                tabindex="-1"
+                @ref="_pageTitle">
                 @(ExistingActivity is null ? "Activiteit toevoegen" : "Activiteit aanpassen")
             </h2>
         }
         <button type="button"
                 @ref="_closeButton"
-                aria-label="@(Presentation == ActivityFormPresentation.Page ? "Terug" : "Sluiten")"
+                aria-label="@(ShowCloseIcon ? "Sluiten" : "Terug")"
                 @onclick="RequestCloseAsync">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                @if (Presentation == ActivityFormPresentation.Page)
+                @if (!ShowCloseIcon)
                 {
                     <path d="M19 12H5m7-7-7 7 7 7" /> @* "vorig" pijltje *@
                 }
@@ -60,7 +62,6 @@
     <input id="activity-name"
            type="text"
            data-testid="activity-name"
-           @ref="_nameInput"
            aria-invalid="@(nameErrors.Length > 0 ? "true" : "false")"
            aria-describedby="@(nameErrors.Length > 0 ? "activity-name-error" : null)"
            placeholder="Bv. Ochtendwandeling"
@@ -183,27 +184,6 @@
     </div>
 
     <footer class="activity-form-actions">
-        @if (Presentation == ActivityFormPresentation.Modal && ExistingActivity is not null)
-        {
-            <button type="button"
-                    class="activity-delete-trigger"
-                    data-testid="delete-activity-button"
-                    @ref="_deleteButton"
-                    @onclick="ShowDeleteConfirmation" >
-                <span class="lucide-icon icon-trash" aria-hidden="true"></span>
-                <span>Verwijderen uit planning</span>
-            </button>
-        }
-
-        @if (Presentation == ActivityFormPresentation.Modal)
-        {
-            <button type="button"
-                    class="activity-form-cancel"
-                    @onclick="RequestCloseAsync">
-                Annuleren
-            </button>
-        }
-
         @if (ExistingActivity is null)
         {
             <button type="submit"
@@ -223,7 +203,7 @@
             </button>
         }
 
-        @if (Presentation == ActivityFormPresentation.Page && ExistingActivity is not null)
+        @if (ExistingActivity is not null)
         {
             <button type="button"
                     class="activity-delete-trigger"
@@ -258,16 +238,12 @@
 }
 else
 {
-    <dialog @ref="_activityDialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="activity-form-title"
-            class="activity-form activity-form-modal"
-            @onclose="OnClose">
+    <section class="activity-form activity-form-panel"
+             data-testid="activity-form-panel"
+             aria-labelledby="activity-form-title">
         @formContent
-    </dialog>
+    </section>
 }
-
 @if (_isAwaitingCloseConfirmation)
 {
     <ConfirmationDialog Title="Niet-opgeslagen wijzigingen?"

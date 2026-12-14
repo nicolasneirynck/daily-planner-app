@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.JSInterop;
 using Planning.Client.Http;
 using Planning.Shared.DayPlanning;
 using Planning.Shared.PlannedActivities;
@@ -10,48 +9,55 @@ using Serilog;
 
 namespace Planning.Client.DayPlanning;
 
-public partial class ActivityForm : IAsyncDisposable
+/// <summary>Creates or edits a planned activity on a page or in a side panel.</summary>
+public partial class ActivityForm : IDisposable
 {
-    [Inject]
-    private IJSRuntime Js { get; set; } = default!;
-
     [Inject]
     private IDayPlanningClient DayPlanningClient { get; set; } = default!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
+    /// <summary>The date initially selected when the form opens.</summary>
     [Parameter, EditorRequired]
     public DateOnly InitialDate { get; set; }
 
+    /// <summary>The time block initially selected when the form opens.</summary>
     [Parameter]
     public int? InitialTimeBlockId { get; set; }
 
+    /// <summary>Determines whether the form appears on a page or in the side panel.</summary>
     [Parameter]
     public ActivityFormPresentation Presentation { get; set; } =
-        ActivityFormPresentation.Modal;
+        ActivityFormPresentation.Page;
 
+    /// <summary>The activity to edit, or null when creating a new activity.</summary>
     [Parameter]
     public PlannedActivityDetailsDto? ExistingActivity { get; set; }
 
+    /// <summary>The time blocks available for the selected date.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<TimeBlockDto> TimeBlocks { get; set; } = [];
 
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
+    /// <summary>
+    /// Called when the user chooses to keep editing after a close warning.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnContinueEditing { get; set; }
+
+    /// <summary>Reports the date of the saved activity so the parent can reload that day.</summary>
     [Parameter, EditorRequired]
     public EventCallback<DateOnly> OnSaved { get; set; }
 
+    /// <summary>Reports the date of a deleted activity so the parent can reload that day.</summary>
     [Parameter, EditorRequired]
     public EventCallback<DateOnly> OnDeleted { get; set; }
 
-    private ElementReference _activityDialog;
     private ElementReference _pageTitle;
     private ElementReference _closeButton;
-    private ElementReference _nameInput;
-    private IJSObjectReference? _dialogModule;
-    private DotNetObjectReference<ActivityForm>? _dialogCallback; // bewaart een verwijzing naar deze ActivityForm-instantie voor JavaScript. Na DotNetObjectReference.Create(this) kan JavaScript via die verwijzing een [JSInvokable]-methode op het formulier aanroepen. Het ? betekent dat het veld nog null is vóór de eerste render. Het veld wordt bewaard zodat de verwijzing later kan worden opgeruimd.
     private readonly ActivityFormModel _model = new();
     private EditContext _editContext = default!; // EditContext: houdt onder meer het formuliermodel, gewijzigde velden en validatiefouten bij.
                                                  // = default!: zegt tegen de C#-compiler: “Dit veld krijgt later een waarde.” De ! onderdrukt de waarschuwing dat het nu nog null is.
@@ -70,6 +76,12 @@ public partial class ActivityForm : IAsyncDisposable
     private bool _isAwaitingCloseConfirmation;
     private bool _allowNavigation;
     private string? _pendingLocation;
+
+    /// <summary>Whether a save or delete operation is in progress.</summary>
+    public bool IsBusy => _isSaving || _isDeleting;
+
+    private bool ShowCloseIcon =>
+        Presentation == ActivityFormPresentation.Panel && ExistingActivity is null;
 
     private bool HasChangesToSave =>
         ExistingActivity is not null &&
@@ -112,25 +124,7 @@ public partial class ActivityForm : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
-        {
-            if (Presentation == ActivityFormPresentation.Modal)
-            {
-                _dialogModule = await Js.InvokeAsync<IJSObjectReference>(
-                    "import", "./js/activityDialog.js");
-
-                // Roept onze JavaScript-functie aan, die de <dialog> (_activityDialog) via de browser als modal opent.
-                _dialogCallback = DotNetObjectReference.Create(this); // Na DotNetObjectReference.Create(this) kan JavaScript via die verwijzing een [JSInvokable]-methode op het formulier aanroepen
-                await _dialogModule.InvokeVoidAsync(
-                    "showModal", _activityDialog, _dialogCallback);
-            }
-
-            if (Presentation == ActivityFormPresentation.Page)
-                await _pageTitle.FocusAsync();
-            else if (ExistingActivity is null)
-                await _nameInput.FocusAsync();
-            else
-                await _closeButton.FocusAsync();
-        }
+            await _pageTitle.FocusAsync();
 
         if (_focusDeleteButtonAfterRender)
         {
@@ -156,7 +150,7 @@ public partial class ActivityForm : IAsyncDisposable
 
     private async Task RequestCloseAsync()
     {
-        if (_isAwaitingCloseConfirmation)
+        if (IsBusy || _isAwaitingCloseConfirmation)
             return;
 
         if (!HasChangedFormValues)
@@ -168,22 +162,23 @@ public partial class ActivityForm : IAsyncDisposable
         _isAwaitingCloseConfirmation = true;
     }
 
-    [JSInvokable] // maakt methode aanroepbaar vanuit JavaScript
-    public Task RequestCloseFromBrowserAsync() => // RequestCloseFromBrowserAsync wordt vanuit JavaScript aangeroepen, buiten een Blazor UI-event. Na het zetten van _isAwaitingCloseConfirmation is een expliciete renderaanvraag nodig om de waarschuwing zichtbaar te maken.
-        InvokeAsync(async () =>  // InvokeAsync(async () => { ... }) voert de code uit binnen Blazors componententext
-        {
-            var wasAwaitingConfirmation = _isAwaitingCloseConfirmation; // wasAwaitingConfirmation onthoudt of de waarschuwing al klaarstond
-            await RequestCloseAsync(); // RequestCloseAsync() beslist: direct sluiten als er geen wijzigingen zijn, of _isAwaitingCloseConfirmation op true zetten.
+    /// <summary>
+    /// Requests closure from the day planning. Closes immediately when there are no
+    /// unsaved changes and asks for confirmation otherwise.
+    /// </summary>
+    public async Task RequestCloseFromPlanningAsync()
+    {
+        await RequestCloseAsync();
+        if (_isAwaitingCloseConfirmation)
+            await InvokeAsync(StateHasChanged);
+    }
 
-            if (!wasAwaitingConfirmation && _isAwaitingCloseConfirmation)
-                StateHasChanged();
-        });
-
-    private void ContinueEditing()
+    private async Task ContinueEditing()
     {
         _isAwaitingCloseConfirmation = false;
         _pendingLocation = null;
         _focusCloseButtonAfterRender = true;
+        await OnContinueEditing.InvokeAsync();
     }
 
     private async Task DiscardChangesAsync()
@@ -364,14 +359,8 @@ public partial class ActivityForm : IAsyncDisposable
         _editContext.NotifyFieldChanged(_timeBlockField);
     }
 
-    /* opruimmethode van de component. Om onnodig geheugengebruik te voorkomen.
-     Blazor roept DisposeAsync() aan wanneer de ActivityForm-component uit de pagina verdwijnt
-     Bijvoorbeeld nadat de gebruiker het formulier sluit. */
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
         _editContext.OnValidationRequested -= ClearServerMessagesOnSubmit;
-        _dialogCallback?.Dispose();
-        if (_dialogModule is not null)
-            await _dialogModule.DisposeAsync(); // geeft de verwijzing naar die module weer vrij.
     }
 }

@@ -41,7 +41,7 @@
                                 }
                             </button>
 
-                            <a class="activity-open-button mobile-activity-action"
+                            <a class="activity-open-button page-activity-action"
                                data-testid="mobile-activity-open-link"
                                href="@ActivityDetailsUrl(activity.Id)"
                                aria-label="@(activity.IsImportant
@@ -50,7 +50,7 @@
                             </a>
 
                             <button type="button"
-                                    class="activity-open-button desktop-activity-action"
+                                    class="activity-open-button panel-activity-action"
                                     data-testid="activity-open-button"
                                     @ref="_openButtons[activity.Id]"
                                     aria-pressed="@(SelectedActivityId == activity.Id ? "true" : "false")"
@@ -99,7 +99,7 @@
             </ul>
         }
         
-        <a class="time-block-add-activity mobile-activity-action"
+        <a class="time-block-add-activity page-activity-action"
            data-testid="mobile-add-activity-link"
            href="@NewActivityUrl"
            aria-label="Activiteit toevoegen aan @Block.Name">
@@ -111,7 +111,7 @@
         </a>
 
         <button type="button"
-                class="time-block-add-activity desktop-activity-action"
+                class="time-block-add-activity panel-activity-action"
                 data-testid="add-activity-button"
                 @ref="_addActivityButton"
                 aria-label="Activiteit toevoegen aan @Block.Name"
@@ -129,12 +129,15 @@
     private ElementReference _addActivityButton;
     private readonly Dictionary<int, ElementReference> _openButtons = [];
 
+    /// <summary>The time block and its planned activities to display.</summary>
     [Parameter, EditorRequired]
     public TimeBlockDto Block { get; set; } = default!;
 
+    /// <summary>The date used by links to the activity pages.</summary>
     [Parameter, EditorRequired]
     public DateOnly SelectedDate { get; set; }
 
+    /// <summary>The activity to highlight when its details are open.</summary>
     [Parameter]
     public int? SelectedActivityId { get; set; }
 
@@ -144,19 +147,24 @@
     private string ActivityDetailsUrl(int activityId) =>
         $"/dayplanning/activities/{activityId}?date={SelectedDate:yyyy-MM-dd}";
     
+    /// <summary>Requests a completion change for the given activity.</summary>
     [Parameter, EditorRequired]
     public EventCallback<PlannedActivityDto> OnToggleCompletion { get; set; }
 
+    /// <summary>Reports the selected activity and its trigger so the parent can open details and restore focus.</summary>
     [Parameter, EditorRequired]
     public EventCallback<(PlannedActivityDto Activity, ElementReference Trigger)> OnOpenActivity { get; set; }
 
+    /// <summary>Reports the add button used to open a form for this time block.</summary>
     [Parameter, EditorRequired]
     public EventCallback<ElementReference> OnAddActivity { get; set; }
 
+    /// <summary>Activity IDs whose completion controls are temporarily disabled during a save.</summary>
     [Parameter]
     public IReadOnlySet<int> CompletionUpdatesInProgress { get; set; }
         = new HashSet<int>();
 
+    /// <summary>The activity whose completion change failed, if any.</summary>
     [Parameter]
     public int? CompletionErrorActivityId { get; set; }
 

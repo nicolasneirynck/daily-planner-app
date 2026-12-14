@@ -39,12 +39,15 @@
 </section>
 
 @code {
+    /// <summary>The loaded activity, or null while details are loading or unavailable.</summary>
     [Parameter]
     public PlannedActivityDetailsDto? Activity { get; set; }
 
+    /// <summary>Whether the selected activity is being loaded.</summary>
     [Parameter]
     public bool IsLoading { get; set; }
 
+    /// <summary>The message to show when loading the selected activity fails.</summary>
     [Parameter]
     public string? LoadError { get; set; }
 
@@ -66,6 +69,7 @@
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
+    /// <summary>Reports a changed step count so the day-planning card stays in sync.</summary>
     [Parameter]
     public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
 }

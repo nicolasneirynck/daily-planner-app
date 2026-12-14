@@ -3,21 +3,22 @@
 
 <PageTitle>Dagplanning</PageTitle>
 
-<div class="day-planning-view @(_selectedActivityId is not null ? "has-details" : "")">
+<div class="day-planning-view @(IsSidePanelOpen ? "has-side-panel" : "")">
     <div class="day-planning-main">
         <header class="day-planning-header">
             <p>Dagplanning</p> @* TODO -> Goedemorgen, Nicolas .. Goedeavond, Nicolas*@
+
             <h1 data-testid="selected-date">
                 @FormatSelectedDate(_selectedDate)
             </h1>
         
             <div class="day-navigation-slot">
                 <DateNavigation SelectedDate="_selectedDate"
-                                DateSelected="SelectDateAsync" />
+                                DateRequested="date => RequestPlanningActionAsync(() => SelectDateAsync(date))" />
             
                 @if (!_isLoading && !_hasLoadError)
                 {
-                    <a class="global-add-activity mobile-activity-action"
+                    <a class="global-add-activity page-activity-action"
                        data-testid="mobile-global-add-activity-link"
                        href="@NewActivityUrl"
                        aria-label="Activiteit toevoegen">
@@ -25,11 +26,11 @@
                         <span class="global-add-label">Activiteit toevoegen</span>
                     </a>
                     <button type="button"
-                            class="global-add-activity desktop-activity-action"
+                            class="global-add-activity panel-activity-action"
                             data-testid="global-add-activity-button"
                             @ref="_globalAddButton"
                             aria-label="Activiteit toevoegen"
-                            @onclick="() => OpenActivityForm(null, _globalAddButton)">
+                            @onclick="() => RequestAddActivityAsync(null, _globalAddButton)">
                         <span class="global-add-icon" aria-hidden="true">+</span>
                         <span class="global-add-label">Activiteit toevoegen</span>
                     </button>
@@ -50,11 +51,12 @@
             <div class="time-block-grid" aria-label="Tijdsblokken">
                 @foreach (var block in _timeBlocks)
                 {
+                    @* De kaart krijgt de dag voor haar mobiele links; terugmeldingen wijzigen de planning in deze pagina. *@
                     <TimeBlockCard @key="block.Id" 
                                    Block="block" 
                                    SelectedDate="_selectedDate"
-                                   OnAddActivity="trigger => OpenActivityForm(block.Id, trigger)"
-                                   OnOpenActivity="selection => OpenActivityDetailsAsync(selection.Activity.Id, selection.Trigger)"
+                                   OnAddActivity="trigger => RequestAddActivityAsync(block.Id, trigger)"
+                                   OnOpenActivity="selection => RequestPlanningActionAsync(() => OpenActivityDetailsAsync(selection.Activity.Id, selection.Trigger))"
                                    OnToggleCompletion="ToggleActivityCompletionAsync"
                                    SelectedActivityId="_selectedActivityId"
                                    CompletionUpdatesInProgress="_completionUpdatesInProgress"
@@ -63,20 +65,38 @@
             </div>
         }
     </div>
-    @if (_selectedActivityId is not null)
+    
+    @if (IsSidePanelOpen)
     {
         <div class="day-planning-details">
-            <ActivityDetailsPanel @key="_selectedActivityId"
-                                  Activity="_selectedActivityDetails"
-                                  IsLoading="_isActivityDetailsLoading"
-                                  LoadError="@_activityDetailsError"
-                                  OnClose="CloseActivityDetails"
-                                  OnEdit="OpenEditDialog"
-                                  OnToggleCompletion="ToggleDetailsCompletionAsync"
-                                  CompletionUpdating="_isUpdatingDetailsCompletion"
-                                  CompletionError="_detailsCompletionError"
-                                  OnDelete="ShowDetailsDeleteConfirmation"
-                                  OnStepCountChanged="UpdateDayActivityStepCount" />
+            @if (IsActivityFormOpen)
+            {
+                <ActivityForm @key="_activityFormVersion"
+                              @ref="_activeActivityForm"
+                              Presentation="ActivityFormPresentation.Panel"
+                              InitialDate="@(_selectedActivityDetails?.Date ?? _selectedDate)"
+                              InitialTimeBlockId="_initialTimeBlockId"
+                              ExistingActivity="_selectedActivityDetails"
+                              TimeBlocks="_timeBlocks"
+                              OnSaved="ActivitySavedAsync"
+                              OnDeleted="ActivityDeletedAsync"
+                              OnContinueEditing="ClearPendingPlanningAction"
+                              OnClose="CancelActivityForm" />
+            }
+            else
+            {
+                <ActivityDetailsPanel @key="_selectedActivityId"
+                                      Activity="_selectedActivityDetails"
+                                      IsLoading="_isActivityDetailsLoading"
+                                      LoadError="@_activityDetailsError"
+                                      OnClose="CloseActivityDetails"
+                                      OnEdit="OpenEditPanel"
+                                      OnToggleCompletion="ToggleDetailsCompletionAsync"
+                                      CompletionUpdating="_isUpdatingDetailsCompletion"
+                                      CompletionError="_detailsCompletionError"
+                                      OnDelete="ShowDetailsDeleteConfirmation"
+                                      OnStepCountChanged="UpdateDayActivityStepCount" />
+            }
         </div>
     }
 </div>
@@ -97,14 +117,4 @@
             <p role="alert" data-testid="activity-delete-error">@_detailsDeleteError</p>
         }
     </ConfirmationDialog>
-}
-@if (_isActivityFormOpen)
-{
-    <ActivityForm InitialDate="@(_selectedActivityDetails?.Date ?? _selectedDate)"
-                  InitialTimeBlockId="_initialTimeBlockId"
-                  ExistingActivity="_selectedActivityDetails"
-                  TimeBlocks="_timeBlocks"
-                  OnSaved="ActivitySavedAsync"
-                  OnDeleted="ActivityDeletedAsync"
-                  OnClose="CancelActivityForm" />
 }
