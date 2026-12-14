@@ -163,7 +163,9 @@ public class DayPlanningNavigationShould : BunitContext
 
         // Assert: today starts active
         cut.Find("[data-testid='today-button']")
-            .GetAttribute("aria-pressed").ShouldBe("true");
+            .ClassList.Contains("is-today").ShouldBeTrue();
+        cut.Find("[data-testid='today-button']")
+            .HasAttribute("aria-pressed").ShouldBeFalse();
 
         // Act: leave today
         cut.Find("[data-testid='next-day-button']").Click();
@@ -171,7 +173,7 @@ public class DayPlanningNavigationShould : BunitContext
         // Assert: today is no longer active
         cut.WaitForAssertion(() =>
             cut.Find("[data-testid='today-button']")
-                .GetAttribute("aria-pressed").ShouldBe("false"));
+                .ClassList.Contains("is-today").ShouldBeFalse());
 
         // Act: return to today
         cut.Find("[data-testid='today-button']").Click();
@@ -183,7 +185,7 @@ public class DayPlanningNavigationShould : BunitContext
                 .ShouldBe([today, today.AddDays(1), today]);
 
             cut.Find("[data-testid='today-button']")
-                .GetAttribute("aria-pressed").ShouldBe("true");
+                .ClassList.Contains("is-today").ShouldBeTrue();
         });
     }
 

@@ -12,9 +12,8 @@
     </button>
 
     <button type="button"
-            class="day-navigation-today"
+            class="day-navigation-today @(IsToday ? "is-today" : "")"
             data-testid="today-button"
-            aria-pressed="@(IsToday ? "true" : "false")"
             @onclick="() => DateRequested.InvokeAsync(DateOnly.FromDateTime(DateTime.Today))">
         Vandaag
     </button>
