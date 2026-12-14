@@ -102,17 +102,18 @@ For more details, see the [API response contract](api-contract.md).
 
 Daily Planner uses automated tests at multiple levels to verify domain rules, application behavior, API interactions, and user workflows.
 
-The test suite is organized into five projects:
+The test suite is organized into six projects:
 
 | Test Project | Scope |
 |---|---|
 | [`Planning.Domain.Tests`](../tests/Planning.Domain.Tests/) | Tests domain entities and business rules. |
 | [`Planning.Services.Tests`](../tests/Planning.Services.Tests/) | Tests application services using temporary PostgreSQL databases provided by Testcontainers. |
+| [`Planning.Persistence.Tests`](../tests/Planning.Persistence.Tests/) | Tests database migrations and preservation of existing data using temporary PostgreSQL databases. |
 | [`Planning.Server.Tests`](../tests/Planning.Server.Tests/) | Tests API endpoints, authentication, and error handling using `WebApplicationFactory`. |
 | [`Planning.Client.Tests`](../tests/Planning.Client.Tests/) | Tests Blazor components using bUnit, as well as client-side API response handling and authentication state. |
 | [`Planning.E2E.Tests`](../tests/Planning.E2E.Tests/) | Uses Playwright to test complete user workflows in a browser against a running application and temporary database. |
 
-This approach combines focused tests of individual components with integration and end-to-end tests that verify how different parts of the application work together.
+This approach combines focused tests of individual components with integration and end-to-end tests that verify how different parts of the application work together. See the [project testing strategy](testing-strategy.md) for the applicable responsibilities and conventions.
 
 For instructions on running the tests locally, see the [Development & Testing](../README.md#development--testing) section in the README.
 
