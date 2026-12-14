@@ -69,33 +69,117 @@
     color: white;
 }
 
+.desktop-nav-label,
+.app-nav-placeholder {
+    display: none;
+}
+
 @media (min-width: 769px) {
     .app-navigation {
-        min-height: 100dvh;
-        padding: 1.5rem 1.25rem;
-        border-right: 1px solid #e7ddcc;
-        border-bottom: 0;
-        background: #F8F1E8;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+        gap: 0.25rem;
+        min-height: 4.5rem;
+        padding: 0.75rem 3rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--card-border);
+        background: var(--navigation-background);
     }
 
     .app-nav {
         position: static; /* position: static haalt de balk los van de onderkant van het scherm. Hij staat weer op zijn normale plek in de pagina. */ 
-        flex-direction: column;
-        align-items: stretch; /* laat de links de breedte van de navigatie benutten */
-        gap: 0.5rem;
-        margin-top: 1.5rem;
+        justify-self: center;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        margin: 0;
         padding: 0;
         border-top: 0;
-        background: transparent; /* laat de achtergrondkleur van de zijbalk zien*/
+        background: transparent;
     }
 
     .app-nav ::deep .app-nav-link {
+        position: relative;
         flex-direction: row;
-        justify-content: flex-start;
         gap: 0.75rem;
         width: auto;
         min-height: 2.75rem;
-        padding: 0.65rem 0.9rem;
+        padding: 0.55rem 0.9rem;
+        border-radius: 0.75rem;
         font-size: 1rem;
+    }
+
+    .app-nav ::deep .app-nav-link.active {
+        background: transparent;
+        color: var(--accent-coral);
+    }
+
+    .app-nav ::deep .app-nav-link.active::after {
+        position: absolute;
+        right: 0.9rem;
+        bottom: -0.75rem;
+        left: 0.9rem;
+        height: 3px;
+        border-radius: 999px;
+        background: currentColor;
+        content: "";
+    }
+
+    .app-nav ::deep .app-nav-link:focus-visible,
+    .app-brand ::deep a:focus-visible {
+        outline: 3px solid var(--accent-coral);
+        outline-offset: 2px;
+    }
+
+    .mobile-nav-label {
+        display: none;
+    }
+
+    .desktop-nav-label {
+        display: inline;
+    }
+
+    .app-nav-placeholder {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.75rem;
+        padding: 0.55rem 0.9rem;
+        border-radius: 0.75rem;
+        color: #192231;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+}
+
+@media (min-width: 1000px) {
+    .app-navigation {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .app-nav {
+        grid-column: 2;
+    }
+
+    .app-navigation::after {
+        grid-column: 3;
+        content: "";
+    }
+
+    .app-nav ::deep .app-nav-link.active::after {
+        bottom: -0.875rem;
+    }
+}
+
+@media (min-width: 769px) and (hover: hover) {
+    .app-nav ::deep .app-nav-link:hover,
+    .app-nav-placeholder:hover {
+        background: var(--background);
     }
 }

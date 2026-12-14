@@ -56,3 +56,21 @@ op een aanrachtscherm bestaat geen echte hover. Zonder deze beperking kan een kn
         background: var(--accent-coral-hover);
     }
 }
+
+@media (min-width: 769px) {
+    .day-navigation-today,
+    .day-navigation-today[aria-pressed="true"] {
+        border-color: var(--card-border);
+        background: var(--surface);
+        color: #192231;
+    }
+}
+
+@media (min-width: 769px) and (hover: hover) {
+    .day-navigation-today[aria-pressed="false"]:hover,
+    .day-navigation-today[aria-pressed="true"]:hover {
+        border-color: var(--card-border);
+        background: var(--background);
+        color: #192231;
+    }
+}

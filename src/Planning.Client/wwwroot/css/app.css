@@ -3,6 +3,7 @@
 :root {
     --background: #FAF7F2;
     --surface: #fefdfb;
+    --navigation-background: #eee7dc;
     --card-border: #e7ddcc;
     --accent-coral: #ef6343;
     --accent-coral-hover: #f47b60;
@@ -30,6 +31,8 @@
 .icon-circle-check { --icon: url("/icons/lucide/circle-check.svg"); }
 .icon-check { --icon: url("/icons/lucide/check.svg"); }
 .icon-trash { --icon: url("/icons/lucide/trash.svg"); }
+.icon-layers-2 { --icon: url("/icons/lucide/layers-2.svg"); }
+.icon-list-checks { --icon: url("/icons/lucide/list-checks.svg"); }
 
 *,
 *::before,
