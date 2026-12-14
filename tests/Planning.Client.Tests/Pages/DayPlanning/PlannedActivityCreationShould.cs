@@ -36,14 +36,14 @@ public class PlannedActivityCreationShould : BunitContext
         // Assert
         mobileUrl.ShouldBe(
             $"/dayplanning/activities/new?date={today:yyyy-MM-dd}&timeBlockId=1");
-        var dialog = cut.Find("[role='dialog']"); // role="dialog" hoort bij een venster dat boven de pagina opent
-        dialog.TextContent.ShouldContain("Activiteit toevoegen");
+        var panel = cut.Find("[data-testid='activity-form-panel']");
+        panel.TextContent.ShouldContain("Activiteit toevoegen");
         var date = (IHtmlInputElement)cut.Find(
-            "[role='dialog'] [data-testid='activity-date']");
+            "[data-testid='activity-form-panel'] [data-testid='activity-date']");
         date.Value.ShouldBe(today.ToString("yyyy-MM-dd"));
 
         var timeBlock = (IHtmlSelectElement)cut.Find(
-            "[role='dialog'] [data-testid='activity-time-block']");
+            "[data-testid='activity-form-panel'] [data-testid='activity-time-block']");
         timeBlock.Value.ShouldBe("1");
     }
 
@@ -63,14 +63,14 @@ public class PlannedActivityCreationShould : BunitContext
 
         // Assert
         mobileUrl.ShouldBe($"/dayplanning/activities/new?date={tomorrow:yyyy-MM-dd}");
-        var dialog = cut.Find("[role='dialog']");
-        dialog.TextContent.ShouldContain("Activiteit toevoegen");
+        var panel = cut.Find("[data-testid='activity-form-panel']");
+        panel.TextContent.ShouldContain("Activiteit toevoegen");
         var date = (IHtmlInputElement)cut.Find(
-            "[role='dialog'] [data-testid='activity-date']");
+            "[data-testid='activity-form-panel'] [data-testid='activity-date']");
         date.Value.ShouldBe(tomorrow.ToString("yyyy-MM-dd"));
 
         var timeBlock = (IHtmlSelectElement)cut.Find(
-            "[role='dialog'] [data-testid='activity-time-block']");
+            "[data-testid='activity-form-panel'] [data-testid='activity-time-block']");
         string.IsNullOrEmpty(timeBlock.Value).ShouldBeTrue();
     }
 
@@ -84,7 +84,7 @@ public class PlannedActivityCreationShould : BunitContext
         // Act
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Sluiten']").Click();
 
         // Assert
         cut.Find("[role='alertdialog']").TextContent
@@ -106,7 +106,7 @@ public class PlannedActivityCreationShould : BunitContext
         // Act
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Sluiten']").Click();
         cut.Find("[data-testid='continue-editing-button']").Click();
 
         // Assert
@@ -125,11 +125,11 @@ public class PlannedActivityCreationShould : BunitContext
         // Act
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Sluiten']").Click();
         cut.Find("[data-testid='discard-changes-button']").Click();
 
         // Assert
-        cut.FindAll("[role='dialog']").ShouldBeEmpty();
+        cut.FindAll("[data-testid='activity-form-panel']").ShouldBeEmpty();
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
         _ = service.DidNotReceive().CreateActivityAsync(
             Arg.Any<CreatePlannedActivityRequest>(),
@@ -152,10 +152,10 @@ public class PlannedActivityCreationShould : BunitContext
 
         // Act
         cut.Find("[data-testid='global-add-activity-button']").Click();
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Sluiten']").Click();
 
         // Assert
-        cut.FindAll("[role='dialog']").ShouldBeEmpty();
+        cut.FindAll("[data-testid='activity-form-panel']").ShouldBeEmpty();
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
     }
 
@@ -170,10 +170,10 @@ public class PlannedActivityCreationShould : BunitContext
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-name']").Change(string.Empty);
-        cut.Find("[role='dialog'] button[aria-label='Sluiten']").Click();
+        cut.Find("[data-testid='activity-form-panel'] button[aria-label='Sluiten']").Click();
 
         // Assert
-        cut.FindAll("[role='dialog']").ShouldBeEmpty();
+        cut.FindAll("[data-testid='activity-form-panel']").ShouldBeEmpty();
         cut.FindAll("[role='alertdialog']").ShouldBeEmpty();
     }
 
@@ -205,7 +205,7 @@ public class PlannedActivityCreationShould : BunitContext
             .Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-time-block']").Change("2");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -245,7 +245,7 @@ public class PlannedActivityCreationShould : BunitContext
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-time-block']").Change("2");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -275,7 +275,7 @@ public class PlannedActivityCreationShould : BunitContext
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-date']")
             .Change(tomorrow.ToString("yyyy-MM-dd"));
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -306,7 +306,7 @@ public class PlannedActivityCreationShould : BunitContext
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         if (description is not null)
             cut.Find("[data-testid='activity-description']").Input(description);
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>

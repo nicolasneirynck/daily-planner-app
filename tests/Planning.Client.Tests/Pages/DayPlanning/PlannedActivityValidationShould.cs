@@ -11,12 +11,6 @@ namespace Planning.Client.Pages;
 
 public class PlannedActivityValidationShould : BunitContext
 {
-    public PlannedActivityValidationShould()
-    {
-        JSInterop.SetupModule("./js/activityDialog.js")
-            .SetupVoid("showModal", _ => true);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -37,7 +31,7 @@ public class PlannedActivityValidationShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change(name);
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldContain("Vul een naam in.");
@@ -66,7 +60,7 @@ public class PlannedActivityValidationShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change(new string('a', 251));
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.Find("#activity-name-error")
@@ -95,7 +89,7 @@ public class PlannedActivityValidationShould : BunitContext
         var cut = Render<DayPlanning>();
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Act and assert
         cut.Find("[data-testid='activity-name']").Input("   ");
@@ -122,7 +116,7 @@ public class PlannedActivityValidationShould : BunitContext
         // Act
         cut.Find("[data-testid='global-add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.Find("[data-testid='activity-time-block-error']")
@@ -157,7 +151,7 @@ public class PlannedActivityValidationShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -199,7 +193,7 @@ public class PlannedActivityValidationShould : BunitContext
 
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']").Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
         cut.WaitForAssertion(() =>
             cut.Find("#activity-name-error").TextContent
                 .ShouldBe("Activity name is required."));
@@ -237,13 +231,13 @@ public class PlannedActivityValidationShould : BunitContext
         cut.Find("[data-testid='time-block-1'] [data-testid='add-activity-button']")
             .Click();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
         cut.WaitForAssertion(() =>
             cut.Find("#activity-name-error").TextContent
                 .ShouldBe("Activity name is required."));
 
         // Act
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>

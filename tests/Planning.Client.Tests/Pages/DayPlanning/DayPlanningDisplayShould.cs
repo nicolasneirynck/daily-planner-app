@@ -160,9 +160,9 @@ public class DayPlanningDisplayShould : BunitContext
         {
             cut.Find("[data-testid='day-planning-step-plan-step-name']").TextContent
                 .ShouldContain("Clear the counter");
-            cut.FindAll("dialog[aria-label='Activiteit bekijken']")
+            cut.FindAll("[data-testid='activity-details-panel']")
                 .ShouldBeEmpty();
-            cut.FindAll("[data-testid='activity-form-page']")
+            cut.FindAll("[data-testid='activity-form-panel']")
                 .ShouldBeEmpty();
             Services.GetRequiredService<NavigationManager>().Uri
                 .ShouldBe(originalUri);

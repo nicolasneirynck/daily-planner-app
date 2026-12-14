@@ -12,12 +12,6 @@ namespace Planning.Client.Pages;
 
 public class PlannedActivityImportanceShould : BunitContext
 {
-    public PlannedActivityImportanceShould()
-    {
-        JSInterop.SetupModule("./js/activityDialog.js")
-            .SetupVoid("showModal", _ => true);
-    }
-
     [Fact]
     public void DefaultToNotImportantWhenAddingActivity()
     {
@@ -45,7 +39,7 @@ public class PlannedActivityImportanceShould : BunitContext
             "[data-testid='activity-important']");
         important.IsChecked.ShouldBeFalse();
         cut.Find("[data-testid='activity-name']").Change("Read a book");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -85,7 +79,7 @@ public class PlannedActivityImportanceShould : BunitContext
         cut.Find("[data-testid='activity-important']").Change(true);
         if (!isImportant)
             cut.Find("[data-testid='activity-important']").Change(false);
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>

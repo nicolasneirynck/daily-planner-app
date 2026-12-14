@@ -11,12 +11,6 @@ namespace Planning.Client.Pages;
 
 public class PlannedActivityDescriptionShould : BunitContext
 {
-    public PlannedActivityDescriptionShould()
-    {
-        JSInterop.SetupModule("./js/activityDialog.js")
-            .SetupVoid("showModal", _ => true);
-    }
-
     [Fact]
     public void ShowDescriptionCharacterCountWhileTyping()
     {
@@ -74,7 +68,7 @@ public class PlannedActivityDescriptionShould : BunitContext
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-description']")
             .Input(new string('a', 501));
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.Find("#activity-description-error")
@@ -110,7 +104,7 @@ public class PlannedActivityDescriptionShould : BunitContext
         cut.Find("[data-testid='activity-name']").Change("Read a book");
         cut.Find("[data-testid='activity-description']")
             .Input("Bring the library card");
-        cut.Find("[role='dialog'] form").Submit();
+        cut.Find("[data-testid='activity-form-panel'] form").Submit();
 
         // Assert
         cut.WaitForAssertion(() =>
