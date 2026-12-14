@@ -19,6 +19,7 @@ public partial class DayPlanning
     private int? _completionErrorActivityId;
     private bool _isActivityFormOpen;
     private PlannedActivityDetailsDto? _selectedActivityDetails;
+    private int? _selectedActivityId;
     private bool _isActivityDetailsLoading;
     private string? _activityDetailsError;
     private bool _isUpdatingDetailsCompletion;
@@ -138,6 +139,7 @@ public partial class DayPlanning
         if (!_completionUpdatesInProgress.Add(activity.Id)) // geeft true terug als ID nieuw is
             return;
 
+        var dayLoadVersion = _dayLoadVersion;
         _completionErrorActivityId = null;
         var newStatus = !activity.IsCompleted;
 
@@ -148,6 +150,8 @@ public partial class DayPlanning
             if (result.IsSuccess)
             {
                 activity.IsCompleted = newStatus;
+                if (dayLoadVersion == _dayLoadVersion && _selectedActivityDetails?.Id == activity.Id)
+                    _selectedActivityDetails.IsCompleted = newStatus;
                 return;
             }
         }
@@ -235,9 +239,15 @@ public partial class DayPlanning
     {
         _activityFormTrigger = trigger;
         var detailsLoadVersion = ++_activityDetailsLoadVersion;
+        _selectedActivityId = activityId;
         _selectedActivityDetails = null;
         _isActivityDetailsLoading = true;
         _activityDetailsError = null;
+        _isUpdatingDetailsCompletion = false;
+        _detailsCompletionError = false;
+        _showDetailsDeleteConfirmation = false;
+        _isDeletingDetails = false;
+        _detailsDeleteError = null;
 
         try
         {
@@ -270,6 +280,7 @@ public partial class DayPlanning
     private void ClearActivityDetails()
     {
         _activityDetailsLoadVersion++;
+        _selectedActivityId = null;
         _selectedActivityDetails = null;
         _activityDetailsError = null;
         _isActivityDetailsLoading = false;

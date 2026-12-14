@@ -21,7 +21,7 @@
                 @foreach (var activity in Block.Activities)
                 {
                     <li @key="activity.Id"
-                        class="@(activity.IsCompleted ? "is-completed" : "")"
+                        class="@(activity.IsCompleted ? "is-completed" : "") @(SelectedActivityId == activity.Id ? "is-selected" : "")"
                         data-testid="planned-activity-row">
                         <div class="planned-activity-main">
                             <button type="button"
@@ -53,6 +53,7 @@
                                     class="activity-open-button desktop-activity-action"
                                     data-testid="activity-open-button"
                                     @ref="_openButtons[activity.Id]"
+                                    aria-pressed="@(SelectedActivityId == activity.Id ? "true" : "false")"
                                     aria-label="@(activity.IsImportant
                                                     ? $"Open belangrijke activiteit {activity.Name}"
                                                     : $"Open activiteit {activity.Name}")"
@@ -133,6 +134,9 @@
 
     [Parameter, EditorRequired]
     public DateOnly SelectedDate { get; set; }
+
+    [Parameter]
+    public int? SelectedActivityId { get; set; }
 
     private string NewActivityUrl =>
         $"/dayplanning/activities/new?date={SelectedDate:yyyy-MM-dd}&timeBlockId={Block.Id}";

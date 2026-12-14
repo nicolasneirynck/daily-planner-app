@@ -88,6 +88,13 @@
     line-height: 1.4;
 }
 
+@media (min-width: 1200px) {
+    .planned-activity-list > li.is-selected {
+        border-color: var(--accent-coral);
+        background: #f7e4db;
+    }
+}
+
 .planned-activity-main {
     position: relative;
     display: grid;
@@ -256,19 +263,21 @@
 }
 
 @media (min-width: 769px) {
-    .activity-open-button.mobile-activity-action {
-        display: none;
-    }
-
-    .activity-open-button.desktop-activity-action {
-        display: block;
-    }
-
     .time-block-add-activity.mobile-activity-action {
         display: none;
     }
 
     .time-block-add-activity.desktop-activity-action {
         display: flex;
+    }
+}
+
+@media (min-width: 1200px) {
+    .activity-open-button.mobile-activity-action {
+        display: none;
+    }
+
+    .activity-open-button.desktop-activity-action {
+        display: block;
     }
 }
