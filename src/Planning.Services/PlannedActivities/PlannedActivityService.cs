@@ -257,10 +257,24 @@ public class PlannedActivityService(
         return Result.Success();
     }
 
-    public Task<Result> DeleteStepAsync(
+    public async Task<Result> DeleteStepAsync(
         int activityId, int stepId, CancellationToken ctx = default)
     {
-        throw new NotImplementedException();
+        var userId = sessionContextProvider.User?.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Result.Unauthorized();
+
+        var deletedCount = await dbContext.PlannedActivitySteps
+            .Where(step =>
+                step.Id == stepId &&
+                step.PlannedActivityId == activityId &&
+                dbContext.PlannedActivities.Any(activity =>
+                    activity.Id == activityId && activity.UserId == userId))
+            .ExecuteDeleteAsync(ctx);
+
+        return deletedCount == 0
+            ? Result.NotFound("Planned activity step was not found.")
+            : Result.Success();
     }
 
     public async Task<Result> DeletePlannedActivityAsync(
