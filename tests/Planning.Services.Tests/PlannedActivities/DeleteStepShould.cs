@@ -17,16 +17,16 @@ public class DeleteStepShould(PostgreSqlFixture fixture)
     {
         var userId = Guid.NewGuid().ToString();
         await using var dbContext = fixture.CreateContext();
-        
+
         var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
         var activity = NewActivity(userId, blocks[0].Id, "Prepare presentation");
         var first = activity.StepPlan.AddStep("Gather notes");
         var removed = activity.StepPlan.AddStep("Draft outline");
         var last = activity.StepPlan.AddStep("Present slides");
-        
+
         removed.SetCompletion(true);
         last.SetCompletion(true);
-        
+
         dbContext.PlannedActivities.Add(activity);
         await dbContext.SaveChangesAsync();
 
