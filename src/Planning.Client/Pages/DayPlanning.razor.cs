@@ -186,7 +186,8 @@ public partial class DayPlanning
             _completionUpdatesInProgress.Remove(activity.Id);
         }
 
-        _completionErrorActivityId = activity.Id;
+        if (dayLoadVersion == _dayLoadVersion)
+            _completionErrorActivityId = activity.Id;
     }
 
     /// <summary>Updates completion in the details panel and synchronizes the day-planning card.</summary>
