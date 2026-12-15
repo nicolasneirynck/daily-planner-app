@@ -25,6 +25,9 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public int? CompletionStepId { get; private set; }
     public bool? UpdatedStepIsCompleted { get; private set; }
 
+    public int? DeletedStepActivityId { get; private set; }
+    public int? DeletedStepId { get; private set; }
+
     public int? DeletedPlannedActivityId { get; private set; }
 
     public Task<Result<PlannedActivityDetailsDto>> GetActivityAsync(
@@ -104,6 +107,14 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
         CompletionStepId = stepId;
         UpdatedStepIsCompleted = isCompleted;
         
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> DeleteStepAsync(
+        int activityId, int stepId, CancellationToken ctx = default)
+    {
+        DeletedStepActivityId = activityId;
+        DeletedStepId = stepId;
         return Task.FromResult(Result.Success());
     }
 
