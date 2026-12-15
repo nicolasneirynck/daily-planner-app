@@ -53,7 +53,7 @@
                                     class="activity-open-button panel-activity-action"
                                     data-testid="activity-open-button"
                                     @ref="_openButtons[activity.Id]"
-                                    aria-pressed="@(SelectedActivityId == activity.Id ? "true" : "false")"
+                                    aria-current="@(SelectedActivityId == activity.Id ? "true" : null)"
                                     aria-label="@(activity.IsImportant
                                                     ? $"Open belangrijke activiteit {activity.Name}"
                                                     : $"Open activiteit {activity.Name}")"

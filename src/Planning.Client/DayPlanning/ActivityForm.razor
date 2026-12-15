@@ -1,14 +1,7 @@
-@*  De code lijn onder commentaar is Razor-syntaxis om een stuk HTML in een variabele te bewaren:
-
-    RenderFragment is een type voor herbruikbare Razor-opmaak
-    @<div> ... </div> maakt die opmaak aan
-    formContent is de variabele. Verderop toont @formContent de inhoud op die plek.
-
-    Zo kun je dezelfde formuliervelden in een pagina of zijpaneel plaatsen
-    zonder de veldopmaak twee keer te schrijven
-*@
-@{
-    RenderFragment formContent = @<div class="activity-form-content">
+<section class="activity-form @(Presentation == ActivityFormPresentation.Page ? "activity-form-page" : "activity-form-panel")"
+         data-testid="@(Presentation == ActivityFormPresentation.Page ? "activity-form-page" : "activity-form-panel")"
+         aria-labelledby="activity-form-title">
+    <div class="activity-form-content">
     <header>
         @if (Presentation == ActivityFormPresentation.Page)
         {
@@ -216,8 +209,8 @@
         }
     </footer>
     </EditForm>
-    </div>;
-}
+    </div>
+</section>
 
 @*  NavigationLock is een Blazor-component die navigatie kan onderscheppen zolang het formulier op de pagina staat.
     Het doel hier is voorkomen dat je per ongeluk niet-opgeslagen wijzigingen verliest.
@@ -228,22 +221,6 @@
 <NavigationLock OnBeforeInternalNavigation="BeforeNavigationAsync"
                 ConfirmExternalNavigation="@(HasChangedFormValues && !_allowNavigation)" />
 
-@if (Presentation == ActivityFormPresentation.Page)
-{
-    <section class="activity-form activity-form-page"
-             data-testid="activity-form-page"
-             aria-labelledby="activity-form-title">
-        @formContent
-    </section>
-}
-else
-{
-    <section class="activity-form activity-form-panel"
-             data-testid="activity-form-panel"
-             aria-labelledby="activity-form-title">
-        @formContent
-    </section>
-}
 @if (_isAwaitingCloseConfirmation)
 {
     <ConfirmationDialog Title="Niet-opgeslagen wijzigingen?"
