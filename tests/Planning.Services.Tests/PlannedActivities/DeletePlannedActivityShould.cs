@@ -34,8 +34,11 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
             Date = date,
             TimeBlockId = blocks[0].Id
         };
+        var stepToDelete = activityToDelete.StepPlan.AddStep("Find the book");
         dbContext.PlannedActivities.AddRange(activityToDelete, activityToKeep);
         await dbContext.SaveChangesAsync();
+        (await dbContext.PlannedActivitySteps.AsNoTracking().AnyAsync(
+            step => step.Id == stepToDelete.Id)).ShouldBeTrue();
 
         var service = CreateAuthenticatedPlannedActivityService(dbContext, userId);
         var result = await service.DeletePlannedActivityAsync(activityToDelete.Id);
@@ -52,6 +55,10 @@ public class DeletePlannedActivityShould(PostgreSqlFixture fixture)
             .ShouldBe([activityToKeep.Id]);
         (await reopenedContext.PlannedActivities.AnyAsync(
             activity => activity.Id == activityToDelete.Id)).ShouldBeFalse();
+        (await reopenedContext.PlannedActivitySteps.AnyAsync(
+            step => step.Id == stepToDelete.Id)).ShouldBeFalse();
+        (await reopenedContext.PlannedActivities.AnyAsync(
+            activity => activity.Id == activityToKeep.Id)).ShouldBeTrue();
     }
 
     [Fact]

@@ -13,6 +13,29 @@ namespace Planning.Client.Pages;
 public class DayPlanningDisplayShould : BunitContext
 {
     [Fact]
+    public void ShowLoadErrorWithoutTimeBlocksOrAddActions()
+    {
+        var service = Substitute.For<IDayPlanningClient>();
+        service.GetDayAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult<DayPlanningResponse>(
+                HttpStatusCode.InternalServerError, null)));
+        Services.AddSingleton(service);
+
+        var cut = Render<DayPlanning>();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find(".day-planning-main [role='alert']").TextContent.Trim()
+                .ShouldBe("De dagplanning kon niet geladen worden.");
+            cut.FindAll("[data-testid='time-block-name']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='add-activity-button']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='mobile-add-activity-link']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='global-add-activity-button']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='mobile-global-add-activity-link']").ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
     public void ShowAllEmptyTimeBlocksInSortOrder()
     {
         // Arrange
