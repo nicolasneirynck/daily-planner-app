@@ -257,6 +257,12 @@ public class PlannedActivityService(
         return Result.Success();
     }
 
+    public Task<Result> DeleteStepAsync(
+        int activityId, int stepId, CancellationToken ctx = default)
+    {
+        throw new NotImplementedException();
+    }
+
     public async Task<Result> DeletePlannedActivityAsync(
         int plannedActivityId, CancellationToken ctx = default)
     {

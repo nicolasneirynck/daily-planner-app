@@ -8,14 +8,9 @@ using Planning.Domain.TimeBlocks;
 namespace Planning.Persistence;
 
 /// <summary>
-/// Entrance to the database, inherits from IdentityDbContext and is basically a Unit Of Work and Repository pattern combined.
-/// A <see cref="DbSet"/> is a repository for a specific type of entity.
-/// The <see cref="ApplicationDbContext"/> is the Unit Of Work pattern.
-/// Will look very similar when switching database providers.
-/// See https://hogent-web.github.io/csharp/chapters/09/slides/index.html#1
-/// See https://enterprisecraftsmanship.com/posts/should-you-abstract-database/
+/// Provides access to planning entities and ASP.NET Core Identity data through Entity Framework Core.
 /// </summary>
-/// <param name="opts"></param>
+/// <param name="opts">The options used to configure this database context.</param>
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> opts) : IdentityDbContext<IdentityUser>(opts)
 {
     public DbSet<Activity> Activities => Set<Activity>();
@@ -23,20 +18,21 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> opts) :
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
     public DbSet<PlannedActivityStep> PlannedActivitySteps => Set<PlannedActivityStep>();
   
+    /// <summary>
+    /// Sets default string length and decimal precision for properties without a more specific configuration.
+    /// </summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // All columns in the database have a maxlength of 4000.
-        // in NVARACHAR 4000 is the maximum length that can be indexed by a database.
-        // Some columns need more length, but these can be set on the configuration level for that Entity in particular.
         configurationBuilder.Properties<string>().HaveMaxLength(4_000);
-        // All decimals columns should have 2 digits after the comma
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
     }
 
+    /// <summary>
+    /// Applies Identity mappings and the entity configurations defined in the persistence assembly.
+    /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        // Applying all types of IEntityTypeConfiguration in the Persistence project.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }

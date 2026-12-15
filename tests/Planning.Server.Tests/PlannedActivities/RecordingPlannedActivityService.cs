@@ -107,6 +107,12 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
         return Task.FromResult(Result.Success());
     }
 
+    public Task<Result> DeleteStepAsync(
+        int activityId, int stepId, CancellationToken ctx = default)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<Result> DeletePlannedActivityAsync(
         int plannedActivityId, CancellationToken ctx = default)
     {
