@@ -1,5 +1,4 @@
 @using System.Globalization
-@using Microsoft.AspNetCore.Components
 @using Planning.Shared.PlannedActivities
 
 <div class="activity-details-body">
@@ -37,8 +36,7 @@
         }
     </div>
 
-    <PlannedActivitySteps Activity="Activity"
-                          OnStepCountChanged="OnStepCountChanged" />
+    <PlannedActivitySteps Activity="Activity" OnStepCountChanged="OnStepCountChanged" />
 </div>
 
 <footer class="activity-details-actions">

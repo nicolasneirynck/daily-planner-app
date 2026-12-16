@@ -3,7 +3,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Planning.Shared.PlannedActivities;
-using Serilog;
 
 namespace Planning.Client.DayPlanning;
 

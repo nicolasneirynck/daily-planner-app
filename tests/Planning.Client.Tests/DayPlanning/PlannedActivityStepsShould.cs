@@ -231,6 +231,94 @@ public class PlannedActivityStepsShould : BunitContext
         cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task DeleteCompletedStepOnlyAfterSuccessfulResponse()
+    {
+        // Arrange
+        var client = RegisterClient();
+        var pendingDelete = new TaskCompletionSource<ClientResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.DeleteStepAsync(101, 12, Arg.Any<CancellationToken>())
+            .Returns(pendingDelete.Task);
+
+        var activity = ActivityWithoutSteps();
+        activity.Steps =
+        [
+            new PlannedActivityStepDto { Id = 13, Name = "Present slides", SortOrder = 3, IsCompleted = true },
+            new PlannedActivityStepDto { Id = 11, Name = "Gather notes", SortOrder = 1 },
+            new PlannedActivityStepDto { Id = 12, Name = "Draft outline", SortOrder = 2, IsCompleted = true }
+        ];
+        
+        var countChanges = new List<(int ActivityId, int StepCount)>();
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity)
+            .Add(component => component.OnStepCountChanged, change => countChanges.Add(change)));
+
+        // Act
+        var target = cut.FindAll("[data-testid='step-item']")[1];
+        target.QuerySelector("[data-testid='step-options-button']")!.Click();
+        target.QuerySelector("[data-testid='delete-step-button']")!.Click();
+
+        // Assert: the step remains until the server confirms deletion
+        _ = client.Received(1).DeleteStepAsync(
+            101, 12, Arg.Any<CancellationToken>());
+        cut.FindAll("[data-testid='step-name-text']")
+            .Select(name => name.TextContent.Trim())
+            .ShouldBe(["Gather notes", "Draft outline", "Present slides"]);
+        countChanges.ShouldBeEmpty();
+
+        // Act
+        pendingDelete.SetResult(new ClientResult(HttpStatusCode.NoContent));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() =>
+        {
+            var remainingRows = cut.FindAll("[data-testid='step-item']");
+            remainingRows.Select(row => row.QuerySelector("[data-testid='step-name-text']")!
+                    .TextContent.Trim())
+                .ShouldBe(["Gather notes", "Present slides"]);
+            remainingRows.Select(row => row.QuerySelector("[data-testid='step-completion-checkbox']")!
+                    .HasAttribute("checked"))
+                .ShouldBe([false, true]);
+            
+            cut.FindAll("[data-testid='step-number']")
+                .Select(number => number.TextContent.Trim())
+                .ShouldBe(["1", "2"]);
+            cut.Find("[data-testid='step-count']").TextContent.ShouldContain("2 stappen");
+            countChanges.ShouldBe([(101, 2)]);
+        });
+    }
+
+    [Fact]
+    public void KeepStepVisibleAndShowErrorWhenDeletionFails()
+    {
+        // Arrange
+        var client = RegisterClient();
+        client.DeleteStepAsync(101, 11, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ClientResult(
+                HttpStatusCode.InternalServerError, "Delete failed.")));
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, ActivityWithSteps()));
+
+        // Act
+        var target = cut.FindAll("[data-testid='step-item']")[0];
+        target.QuerySelector("[data-testid='step-options-button']")!.Click();
+        target.QuerySelector("[data-testid='delete-step-button']")!.Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            _ = client.Received(1).DeleteStepAsync(
+                101, 11, Arg.Any<CancellationToken>());
+            cut.FindAll("[data-testid='step-name-text']")
+                .Select(name => name.TextContent.Trim())
+                .ShouldBe(["Gather notes", "Draft outline"]);
+            cut.Find("[data-testid='step-delete-error'][role='alert']")
+                .TextContent.ShouldContain("Verwijderen is niet gelukt");
+            cut.Find("[data-testid='step-count']").TextContent.ShouldContain("2 stappen");
+        });
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
