@@ -290,13 +290,15 @@ public class PlannedActivityStepsShould : BunitContext
     }
 
     [Fact]
-    public void KeepStepVisibleAndShowErrorWhenDeletionFails()
+    public void KeepStepVisibleAndOfferRetryWhenDeletionFails()
     {
         // Arrange
         var client = RegisterClient();
         client.DeleteStepAsync(101, 11, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new ClientResult(
-                HttpStatusCode.InternalServerError, "Delete failed.")));
+            .Returns(
+                Task.FromResult(new ClientResult(
+                    HttpStatusCode.InternalServerError, "Delete failed.")),
+                Task.FromResult(new ClientResult(HttpStatusCode.NoContent)));
         var cut = Render<PlannedActivitySteps>(parameters => parameters
             .Add(component => component.Activity, ActivityWithSteps()));
 
@@ -313,9 +315,26 @@ public class PlannedActivityStepsShould : BunitContext
             cut.FindAll("[data-testid='step-name-text']")
                 .Select(name => name.TextContent.Trim())
                 .ShouldBe(["Gather notes", "Draft outline"]);
-            cut.Find("[data-testid='step-delete-error'][role='alert']")
-                .TextContent.ShouldContain("Verwijderen is niet gelukt");
+            cut.Find("[data-testid='step-deletion-snackbar'][role='alert']")
+                .TextContent.ShouldContain("Stap kon niet worden verwijderd.");
+            cut.Find("[data-testid='retry-step-deletion-button']")
+                .GetAttribute("aria-label").ShouldBe("Opnieuw verwijderen: Gather notes");
             cut.Find("[data-testid='step-count']").TextContent.ShouldContain("2 stappen");
+        });
+
+        // Act: retry deleting the same step
+        cut.Find("[data-testid='retry-step-deletion-button']").Click();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            _ = client.Received(2).DeleteStepAsync(
+                101, 11, Arg.Any<CancellationToken>());
+            cut.FindAll("[data-testid='step-name-text']")
+                .Select(name => name.TextContent.Trim())
+                .ShouldBe(["Draft outline"]);
+            cut.FindAll("[data-testid='step-deletion-snackbar']").ShouldBeEmpty();
+            cut.Find("[data-testid='step-count']").TextContent.ShouldContain("1 stap");
         });
     }
 

@@ -97,15 +97,6 @@
         </ol>
     }
 
-    @if (_deleteError is not null)
-    {
-        <p class="step-delete-error"
-           data-testid="step-delete-error"
-           role="alert"
-           tabindex="-1"
-           @ref="_deleteErrorElement">@_deleteError</p>
-    }
-
     @if (_isEditing)
     {
         <EditForm class="step-plan-form"
@@ -177,15 +168,28 @@
 
     @if (_failedCompletion is not null)
     {
-        <div class="step-completion-snackbar"
+        <div class="step-action-snackbar"
              data-testid="step-completion-snackbar"
              role="alert">
-            <span class="step-completion-snackbar-icon" aria-hidden="true">!</span>
+            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
             <span>Stap kon niet worden opgeslagen.</span>
             <button type="button"
                     data-testid="retry-step-completion-button"
                     aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
                     @onclick="RetryStepCompletionAsync">Opnieuw</button>
+        </div>
+    }
+    else if (_failedDeletion is not null)
+    {
+        <div class="step-action-snackbar"
+             data-testid="step-deletion-snackbar"
+             role="alert">
+            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
+            <span>Stap kon niet worden verwijderd.</span>
+            <button type="button"
+                    data-testid="retry-step-deletion-button"
+                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
+                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
         </div>
     }
 </section>

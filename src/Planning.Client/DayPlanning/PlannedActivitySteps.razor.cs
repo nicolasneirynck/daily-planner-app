@@ -30,21 +30,19 @@ public partial class PlannedActivitySteps
     private readonly HashSet<int> _savingStepIds = [];
     private readonly string _popoverIdPrefix = $"step-options-{Guid.NewGuid():N}";
     private FailedStepCompletion? _failedCompletion;
+    private FailedStepDeletion? _failedDeletion;
     private StepNameModel _model = new();
     private EditContext _editContext = default!;
     private FieldIdentifier _nameField;
     private ElementReference _nameInput; // @ref="_nameInput" bewaart een verwijzing naar dit HTML-invoerveld. De component gebruikt die om het veld met _nameInput.FocusAsync() focus te geven
     private ElementReference _addButton;
-    private ElementReference _deleteErrorElement;
     private bool _isEditing;
     private bool _isSaving;
     private int? _deletingStepId;
     private bool _focusNameAfterRender;
     private bool _focusAddAfterRender;
-    private bool _focusDeleteErrorAfterRender;
     private string? _serverNameError;
     private string? _saveError;
-    private string? _deleteError;
 
     /// <summary>
     /// Creates the edit context used for step-name validation.
@@ -72,13 +70,12 @@ public partial class PlannedActivitySteps
         _steps = Activity.Steps.OrderBy(step => step.SortOrder).ToList();
         _savingStepIds.Clear();
         _failedCompletion = null;
+        _failedDeletion = null;
         _isEditing = false;
         _isSaving = false;
         _deletingStepId = null;
         _focusNameAfterRender = false;
         _focusAddAfterRender = false;
-        _focusDeleteErrorAfterRender = false;
-        _deleteError = null;
         ResetForm();
     }
 
@@ -98,12 +95,6 @@ public partial class PlannedActivitySteps
         {
             _focusAddAfterRender = false;
             await _addButton.FocusAsync();
-        }
-
-        if (_focusDeleteErrorAfterRender)
-        {
-            _focusDeleteErrorAfterRender = false;
-            await _deleteErrorElement.FocusAsync();
         }
     }
 
@@ -175,6 +166,22 @@ public partial class PlannedActivitySteps
     }
 
     /// <summary>
+    /// Retries deletion of the step retained after a failed request.
+    /// </summary>
+    private Task RetryStepDeletionAsync()
+    {
+        var failedDeletion = _failedDeletion;
+        if (failedDeletion is null)
+            return Task.CompletedTask;
+
+        var step = _steps.SingleOrDefault(item => item.Id == failedDeletion.StepId);
+
+        return step is null
+            ? Task.CompletedTask
+            : DeleteStepAsync(step);
+    }
+
+    /// <summary>
     /// Saves one completion change and updates the displayed state only after success.
     /// Ignores a late response if a different activity has been opened.
     /// </summary>
@@ -219,7 +226,10 @@ public partial class PlannedActivitySteps
         }
 
         if (ReferenceEquals(activity, _loadedActivity))
+        {
+            _failedDeletion = null;
             _failedCompletion = new FailedStepCompletion(step.Id, step.Name, isCompleted);
+        }
     }
 
     /// <summary>
@@ -236,7 +246,7 @@ public partial class PlannedActivitySteps
             return;
 
         _deletingStepId = step.Id;
-        _deleteError = null;
+        _failedDeletion = null;
 
         var deleted = false;
         try
@@ -264,7 +274,7 @@ public partial class PlannedActivitySteps
         if (deleted)
         {
             _steps.Remove(step);
-            
+
             if (_failedCompletion?.StepId == step.Id)
                 _failedCompletion = null;
 
@@ -277,8 +287,8 @@ public partial class PlannedActivitySteps
             return;
         }
 
-        _deleteError = "Verwijderen is niet gelukt. De stap staat nog in het stappenplan.";
-        _focusDeleteErrorAfterRender = true;
+        _failedCompletion = null;
+        _failedDeletion = new FailedStepDeletion(step.Id, step.Name);
     }
 
     /// <summary>
@@ -354,4 +364,9 @@ public partial class PlannedActivitySteps
     /// <param name="StepName">Names the step in the retry button's accessible label.</param>
     /// <param name="IsCompleted">The completion state requested by the user.</param>
     private sealed record FailedStepCompletion(int StepId, string StepName, bool IsCompleted);
+
+    /// <summary>
+    /// Identifies the step retained after a failed deletion for the retry action.
+    /// </summary>
+    private sealed record FailedStepDeletion(int StepId, string StepName);
 }
