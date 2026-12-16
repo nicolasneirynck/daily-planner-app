@@ -32,4 +32,9 @@ public class PlannedActivityStep : Entity
     {
         IsCompleted = isCompleted;
     }
+
+    internal void SetSortOrder(int sortOrder)
+    {
+        SortOrder = sortOrder;
+    }
 }
