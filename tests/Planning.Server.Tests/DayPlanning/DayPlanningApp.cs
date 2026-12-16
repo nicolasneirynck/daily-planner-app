@@ -11,6 +11,9 @@ using Planning.Server.Tests.PlannedActivities;
 
 namespace Planning.Server.Tests.DayPlanning;
 
+/// <summary>
+/// Creates a test server with recording planning services and test authentication.
+/// </summary>
 public sealed class DayPlanningApp : WebApplicationFactory<Program>
 {
     public RecordingDayPlanningService DayPlanningService { get; } = new();
