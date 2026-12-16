@@ -7,7 +7,7 @@ using Planning.Shared.PlannedActivities;
 namespace Planning.Client.DayPlanning;
 
 /// <summary>
-/// Displays an activity's steps and saves additions and completion changes.
+/// Displays an activity's steps and saves additions, completion changes, and deletions.
 /// </summary>
 public partial class PlannedActivitySteps
 {
@@ -20,7 +20,7 @@ public partial class PlannedActivitySteps
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 
     /// <summary>
-    /// Notifies the parent of the new step count after a step is added.
+    /// Notifies the parent when the saved step count changes.
     /// </summary>
     [Parameter]
     public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
@@ -28,18 +28,23 @@ public partial class PlannedActivitySteps
     private PlannedActivityDetailsDto? _loadedActivity;
     private List<PlannedActivityStepDto> _steps = [];
     private readonly HashSet<int> _savingStepIds = [];
+    private readonly string _popoverIdPrefix = $"step-options-{Guid.NewGuid():N}";
     private FailedStepCompletion? _failedCompletion;
     private StepNameModel _model = new();
     private EditContext _editContext = default!;
     private FieldIdentifier _nameField;
     private ElementReference _nameInput; // @ref="_nameInput" bewaart een verwijzing naar dit HTML-invoerveld. De component gebruikt die om het veld met _nameInput.FocusAsync() focus te geven
     private ElementReference _addButton;
+    private ElementReference _deleteErrorElement;
     private bool _isEditing;
     private bool _isSaving;
+    private int? _deletingStepId;
     private bool _focusNameAfterRender;
     private bool _focusAddAfterRender;
+    private bool _focusDeleteErrorAfterRender;
     private string? _serverNameError;
     private string? _saveError;
+    private string? _deleteError;
 
     /// <summary>
     /// Creates the edit context used for step-name validation.
@@ -69,8 +74,11 @@ public partial class PlannedActivitySteps
         _failedCompletion = null;
         _isEditing = false;
         _isSaving = false;
+        _deletingStepId = null;
         _focusNameAfterRender = false;
         _focusAddAfterRender = false;
+        _focusDeleteErrorAfterRender = false;
+        _deleteError = null;
         ResetForm();
     }
 
@@ -91,7 +99,15 @@ public partial class PlannedActivitySteps
             _focusAddAfterRender = false;
             await _addButton.FocusAsync();
         }
+
+        if (_focusDeleteErrorAfterRender)
+        {
+            _focusDeleteErrorAfterRender = false;
+            await _deleteErrorElement.FocusAsync();
+        }
     }
+
+    private string StepPopoverId(int stepId) => $"{_popoverIdPrefix}-{stepId}";
 
     /// <summary>
     /// Opens the step editor and requests focus on its name field after rendering.
@@ -168,6 +184,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
+            _deletingStepId == step.Id ||
             !_savingStepIds.Add(step.Id))
             return;
 
@@ -203,6 +220,65 @@ public partial class PlannedActivitySteps
 
         if (ReferenceEquals(activity, _loadedActivity))
             _failedCompletion = new FailedStepCompletion(step.Id, step.Name, isCompleted);
+    }
+
+    /// <summary>
+    /// Removes a step from the displayed plan only after the API confirms deletion.
+    /// Ignores a late response if another activity has been opened.
+    /// </summary>
+    private async Task DeleteStepAsync(PlannedActivityStepDto step)
+    {
+        var activity = Activity;
+        if (!ReferenceEquals(activity, _loadedActivity) ||
+            _deletingStepId is not null ||
+            _savingStepIds.Contains(step.Id) ||
+            !_steps.Contains(step))
+            return;
+
+        _deletingStepId = step.Id;
+        _deleteError = null;
+
+        var deleted = false;
+        try
+        {
+            var result = await DayPlanningClient.DeleteStepAsync(activity.Id, step.Id);
+            deleted = result.IsSuccess;
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   or JsonException
+                                   or InvalidOperationException)
+        {
+            Log.Warning(ex,
+                "Could not delete step {StepId} from activity {ActivityId}",
+                step.Id, activity.Id);
+        }
+        finally
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+                _deletingStepId = null;
+        }
+
+        if (!ReferenceEquals(activity, _loadedActivity))
+            return;
+
+        if (deleted)
+        {
+            _steps.Remove(step);
+            
+            if (_failedCompletion?.StepId == step.Id)
+                _failedCompletion = null;
+
+            if (_isEditing)
+                _focusNameAfterRender = true;
+            else
+                _focusAddAfterRender = true;
+
+            await OnStepCountChanged.InvokeAsync((activity.Id, _steps.Count));
+            return;
+        }
+
+        _deleteError = "Verwijderen is niet gelukt. De stap staat nog in het stappenplan.";
+        _focusDeleteErrorAfterRender = true;
     }
 
     /// <summary>
