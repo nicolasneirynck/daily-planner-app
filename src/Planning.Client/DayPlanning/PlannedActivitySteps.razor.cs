@@ -3,12 +3,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Planning.Shared.PlannedActivities;
-using Serilog;
 
 namespace Planning.Client.DayPlanning;
 
 /// <summary>
-/// Displays an activity's steps and saves additions and completion changes.
+/// Displays an activity's steps and saves additions, completion changes, and deletions.
 /// </summary>
 public partial class PlannedActivitySteps
 {
@@ -21,7 +20,7 @@ public partial class PlannedActivitySteps
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 
     /// <summary>
-    /// Notifies the parent of the new step count after a step is added.
+    /// Notifies the parent when the saved step count changes.
     /// </summary>
     [Parameter]
     public EventCallback<(int ActivityId, int StepCount)> OnStepCountChanged { get; set; }
@@ -29,7 +28,9 @@ public partial class PlannedActivitySteps
     private PlannedActivityDetailsDto? _loadedActivity;
     private List<PlannedActivityStepDto> _steps = [];
     private readonly HashSet<int> _savingStepIds = [];
+    private readonly string _popoverIdPrefix = $"step-options-{Guid.NewGuid():N}";
     private FailedStepCompletion? _failedCompletion;
+    private FailedStepDeletion? _failedDeletion;
     private StepNameModel _model = new();
     private EditContext _editContext = default!;
     private FieldIdentifier _nameField;
@@ -37,6 +38,7 @@ public partial class PlannedActivitySteps
     private ElementReference _addButton;
     private bool _isEditing;
     private bool _isSaving;
+    private int? _deletingStepId;
     private bool _focusNameAfterRender;
     private bool _focusAddAfterRender;
     private string? _serverNameError;
@@ -68,8 +70,10 @@ public partial class PlannedActivitySteps
         _steps = Activity.Steps.OrderBy(step => step.SortOrder).ToList();
         _savingStepIds.Clear();
         _failedCompletion = null;
+        _failedDeletion = null;
         _isEditing = false;
         _isSaving = false;
+        _deletingStepId = null;
         _focusNameAfterRender = false;
         _focusAddAfterRender = false;
         ResetForm();
@@ -93,6 +97,8 @@ public partial class PlannedActivitySteps
             await _addButton.FocusAsync();
         }
     }
+
+    private string StepPopoverId(int stepId) => $"{_popoverIdPrefix}-{stepId}";
 
     /// <summary>
     /// Opens the step editor and requests focus on its name field after rendering.
@@ -160,6 +166,22 @@ public partial class PlannedActivitySteps
     }
 
     /// <summary>
+    /// Retries deletion of the step retained after a failed request.
+    /// </summary>
+    private Task RetryStepDeletionAsync()
+    {
+        var failedDeletion = _failedDeletion;
+        if (failedDeletion is null)
+            return Task.CompletedTask;
+
+        var step = _steps.SingleOrDefault(item => item.Id == failedDeletion.StepId);
+
+        return step is null
+            ? Task.CompletedTask
+            : DeleteStepAsync(step);
+    }
+
+    /// <summary>
     /// Saves one completion change and updates the displayed state only after success.
     /// Ignores a late response if a different activity has been opened.
     /// </summary>
@@ -169,6 +191,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
+            _deletingStepId == step.Id ||
             !_savingStepIds.Add(step.Id))
             return;
 
@@ -203,7 +226,69 @@ public partial class PlannedActivitySteps
         }
 
         if (ReferenceEquals(activity, _loadedActivity))
+        {
+            _failedDeletion = null;
             _failedCompletion = new FailedStepCompletion(step.Id, step.Name, isCompleted);
+        }
+    }
+
+    /// <summary>
+    /// Removes a step from the displayed plan only after the API confirms deletion.
+    /// Ignores a late response if another activity has been opened.
+    /// </summary>
+    private async Task DeleteStepAsync(PlannedActivityStepDto step)
+    {
+        var activity = Activity;
+        if (!ReferenceEquals(activity, _loadedActivity) ||
+            _deletingStepId is not null ||
+            _savingStepIds.Contains(step.Id) ||
+            !_steps.Contains(step))
+            return;
+
+        _deletingStepId = step.Id;
+        _failedDeletion = null;
+
+        var deleted = false;
+        try
+        {
+            var result = await DayPlanningClient.DeleteStepAsync(activity.Id, step.Id);
+            deleted = result.IsSuccess;
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   or JsonException
+                                   or InvalidOperationException)
+        {
+            Log.Warning(ex,
+                "Could not delete step {StepId} from activity {ActivityId}",
+                step.Id, activity.Id);
+        }
+        finally
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+                _deletingStepId = null;
+        }
+
+        if (!ReferenceEquals(activity, _loadedActivity))
+            return;
+
+        if (deleted)
+        {
+            _steps.Remove(step);
+
+            if (_failedCompletion?.StepId == step.Id)
+                _failedCompletion = null;
+
+            if (_isEditing)
+                _focusNameAfterRender = true;
+            else
+                _focusAddAfterRender = true;
+
+            await OnStepCountChanged.InvokeAsync((activity.Id, _steps.Count));
+            return;
+        }
+
+        _failedCompletion = null;
+        _failedDeletion = new FailedStepDeletion(step.Id, step.Name);
     }
 
     /// <summary>
@@ -279,4 +364,9 @@ public partial class PlannedActivitySteps
     /// <param name="StepName">Names the step in the retry button's accessible label.</param>
     /// <param name="IsCompleted">The completion state requested by the user.</param>
     private sealed record FailedStepCompletion(int StepId, string StepName, bool IsCompleted);
+
+    /// <summary>
+    /// Identifies the step retained after a failed deletion for the retry action.
+    /// </summary>
+    private sealed record FailedStepDeletion(int StepId, string StepName);
 }

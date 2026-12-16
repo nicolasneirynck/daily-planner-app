@@ -36,6 +36,15 @@ public interface IDayPlanningClient
         int activityId, int stepId, bool isCompleted, CancellationToken ctx = default);
 
     /// <summary>
+    /// Removes one step from a planned activity.
+    /// </summary>
+    /// <param name="activityId">The planned activity that owns the step.</param>
+    /// <param name="stepId">The step to remove.</param>
+    /// <param name="ctx">Cancels the HTTP request.</param>
+    Task<ClientResult> DeleteStepAsync(
+        int activityId, int stepId, CancellationToken ctx = default);
+
+    /// <summary>
     /// Creates a planned activity from the supplied details.
     /// </summary>
     /// <param name="request">The activity details to save.</param>

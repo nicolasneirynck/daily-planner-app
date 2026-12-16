@@ -39,37 +39,59 @@
             {
                 var step = _steps[index];
                 <li @key="step.Id" data-testid="step-item">
-                    <label class="step-plan-row" data-testid="step-row-label"
-                           aria-busy="@(_savingStepIds.Contains(step.Id) ? "true" : "false")">
+                    <div class="step-plan-row"
+                         aria-busy="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id ? "true" : "false")">
+                        <label class="step-plan-completion-label" data-testid="step-row-label">
 
-                        <span class="step-plan-number" data-testid="step-number" aria-hidden="true">
-                            @(index + 1)
-                        </span>
+                            <span class="step-plan-number" data-testid="step-number" aria-hidden="true">
+                                @(index + 1)
+                            </span>
 
-                        <span class="step-plan-name @(step.IsCompleted ? "step-name-completed" : "")"
-                              data-testid="step-name-text">
-                            @step.Name
-                        </span>
+                            <span class="step-plan-name @(step.IsCompleted ? "step-name-completed" : "")"
+                                  data-testid="step-name-text">
+                                @step.Name
+                            </span>
 
-                        <span class="step-completion-target @(_savingStepIds.Contains(step.Id) ? "is-saving" : "")">
-                            @* Houd de checkbox gelijk aan de laatst opgeslagen status tot de API succes meldt. *@
-                            <input type="checkbox"
-                                   class="step-completion-checkbox"
-                                   data-testid="step-completion-checkbox"
-                                   disabled="@_savingStepIds.Contains(step.Id)"
-                                   @bind:get="step.IsCompleted"
-                                   @bind:set="isCompleted => SaveStepCompletionAsync(step, isCompleted)" />
-                            <span class="lucide-icon icon-check step-completion-check"
-                                  aria-hidden="true"></span>
-
-                            @if (_savingStepIds.Contains(step.Id))
-                            {
-                                <span class="step-completion-spinner"
-                                      data-testid="step-completion-spinner"
+                            <span class="step-completion-target @(_savingStepIds.Contains(step.Id) ? "is-saving" : "")">
+                                @* Houd de checkbox gelijk aan de laatst opgeslagen status tot de API succes meldt. *@
+                                <input type="checkbox"
+                                       class="step-completion-checkbox"
+                                       data-testid="step-completion-checkbox"
+                                       disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                       @bind:get="step.IsCompleted"
+                                       @bind:set="isCompleted => SaveStepCompletionAsync(step, isCompleted)" />
+                                <span class="lucide-icon icon-check step-completion-check"
                                       aria-hidden="true"></span>
-                            }
-                        </span>
-                    </label>
+
+                                @if (_savingStepIds.Contains(step.Id))
+                                {
+                                    <span class="step-completion-spinner"
+                                          data-testid="step-completion-spinner"
+                                          aria-hidden="true"></span>
+                                }
+                            </span>
+                        </label>
+
+                        <button type="button"
+                                class="step-options-button"
+                                data-testid="step-options-button"
+                                aria-label="@($"Opties voor stap {step.Name}")"
+                                popovertarget="@StepPopoverId(step.Id)"
+                                disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)">
+                            <span aria-hidden="true">⋮</span>
+                        </button>
+                        <div id="@StepPopoverId(step.Id)" class="step-options-popover" popover="auto">
+                            <button type="button"
+                                    data-testid="delete-step-button"
+                                    aria-label="@($"Verwijder stap {step.Name}")"
+                                    popovertarget="@StepPopoverId(step.Id)"
+                                    popovertargetaction="hide"
+                                    disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                    @onclick="() => DeleteStepAsync(step)">
+                                Verwijderen
+                            </button>
+                        </div>
+                    </div>
                 </li>
             }
         </ol>
@@ -146,15 +168,28 @@
 
     @if (_failedCompletion is not null)
     {
-        <div class="step-completion-snackbar"
+        <div class="step-action-snackbar"
              data-testid="step-completion-snackbar"
              role="alert">
-            <span class="step-completion-snackbar-icon" aria-hidden="true">!</span>
+            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
             <span>Stap kon niet worden opgeslagen.</span>
             <button type="button"
                     data-testid="retry-step-completion-button"
                     aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
                     @onclick="RetryStepCompletionAsync">Opnieuw</button>
+        </div>
+    }
+    else if (_failedDeletion is not null)
+    {
+        <div class="step-action-snackbar"
+             data-testid="step-deletion-snackbar"
+             role="alert">
+            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
+            <span>Stap kon niet worden verwijderd.</span>
+            <button type="button"
+                    data-testid="retry-step-deletion-button"
+                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
+                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
         </div>
     }
 </section>

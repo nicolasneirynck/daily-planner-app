@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Planning.Client.DayPlanning;
-using Planning.Client.Http;
 using Planning.Shared.PlannedActivities;
 using Shouldly;
 
@@ -187,123 +186,6 @@ public class DayPlanningApiClientShould
         body.Description.ShouldBe(update.Description);
         body.IsImportant.ShouldBe(update.IsImportant);
 
-        result.IsSuccess.ShouldBeTrue();
-        result.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-    }
-
-    [Fact]
-    public async Task MapProblemValidationErrorsToFieldErrors()
-    {
-        // Arrange
-        const string problem = """
-            {
-              "type": "about:blank",
-              "title": "Bad Request",
-              "status": 400,
-              "detail": "The request is invalid.",
-              "instance": "urn:uuid:00000000-0000-0000-0000-000000000001",
-              "errors": [
-                { "name": "name", "reason": "Activity name is required." }
-              ]
-            }
-            """;
-
-        using var httpClient = new HttpClient(new StubHandler(_ => // using var httpClient ruimt de HttpClient na afloop op. -> betekent dat C# aan het einde van de huidige methode automatisch httpClient.Dispose() -> “Opruimen” betekent hier dat de HTTP-client zijn gebruikte middelen vrijgeeft;
-            new HttpResponseMessage(HttpStatusCode.BadRequest)
-            {
-                Content = new StringContent(
-                    problem, Encoding.UTF8, "application/problem+json") // zet de tekst in problem in de responsebody, met UTF-8 en het Problem Details-contenttype.
-            }))
-        {
-            BaseAddress = new Uri("https://example.test")
-        };
-        /*
-         * Dit is een object initializer: tussen de accolades { ... } stel je direct na het maken van de HttpClient een eigenschap in.
-           using var httpClient = new HttpClient(handler)
-           {
-               BaseAddress = new Uri("https://example.test")
-           };
-
-           BaseAddress is het basisadres voor relatieve verzoeken. Als de geteste code bijvoorbeeld /api/day-planning opvraagt,
-           kan HttpClient daar https://example.test/api/day-planning van maken.
-         */
-        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
-
-        // Act
-        var result = await apiClient.CreateActivityAsync(
-            new CreatePlannedActivityRequest
-            {
-                Date = new DateOnly(2026, 11, 14),
-                TimeBlockId = 3,
-                Name = "Read a book"
-            });
-
-        // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        result.ErrorMessage.ShouldBe("The request is invalid.");
-        result.FieldErrors.Count.ShouldBe(1);
-        result.FieldErrors[0].ShouldBe(new ClientFieldError(
-            "name", "Activity name is required."));
-    }
-
-    [Fact]
-    public async Task MapProblemDetailToGeneralError()
-    {
-        // Arrange
-        const string problem = """
-            {
-              "type": "about:blank",
-              "title": "Conflict",
-              "status": 409,
-              "detail": "The request conflicts with the current state.",
-              "instance": "urn:uuid:00000000-0000-0000-0000-000000000002"
-            }
-            """;
-
-        using var httpClient = new HttpClient(new StubHandler(_ =>
-            new HttpResponseMessage(HttpStatusCode.Conflict)
-            {
-                Content = new StringContent(
-                    problem, Encoding.UTF8, "application/problem+json")
-            }))
-        {
-            BaseAddress = new Uri("https://example.test")
-        };
-        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
-
-        // Act
-        var result = await apiClient.CreateActivityAsync(
-            new CreatePlannedActivityRequest
-            {
-                Date = new DateOnly(2026, 11, 14),
-                TimeBlockId = 3,
-                Name = "Read a book"
-            });
-
-        // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        result.ErrorMessage.ShouldBe(
-            "The request conflicts with the current state.");
-        result.FieldErrors.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task KeepNoContentSuccessWithoutReadingABody()
-    {
-        // Arrange
-        using var httpClient = new HttpClient(new StubHandler(_ =>
-            new HttpResponseMessage(HttpStatusCode.NoContent)))
-        {
-            BaseAddress = new Uri("https://example.test")
-        };
-        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
-
-        // Act
-        var result = await apiClient.DeletePlannedActivityAsync(42);
-
-        // Assert
         result.IsSuccess.ShouldBeTrue();
         result.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }

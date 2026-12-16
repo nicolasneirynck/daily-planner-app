@@ -329,6 +329,72 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
+    public async Task KeepDeletedStepRemovedAfterReopeningActivity()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        const string deletedStep = "Put on walking shoes";
+        const string remainingStep = "Fill water bottle";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today, deletedStep, remainingStep);
+
+        await Page.SetViewportSizeAsync(390, 844);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        var stepPlan = Page.GetByRole(AriaRole.Region, new() { Name = "Stappenplan" });
+        var firstStep = stepPlan.GetByTestId("step-item").Nth(0);
+        var optionsButton = firstStep.GetByRole(AriaRole.Button,
+            new() { Name = $"Opties voor stap {deletedStep}" });
+        var deleteButton = firstStep.GetByRole(AriaRole.Button,
+            new() { Name = $"Verwijder stap {deletedStep}" });
+
+        // Act: open and dismiss the step menu with the keyboard
+        await optionsButton.FocusAsync();
+        await Page.Keyboard.PressAsync("Enter");
+
+        // Assert: the action is reachable, and Escape returns focus to the step
+        await Expect(deleteButton).ToBeVisibleAsync();
+        await Page.Keyboard.PressAsync("Tab");
+        await Expect(deleteButton).ToBeFocusedAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(deleteButton).ToBeHiddenAsync();
+        await Expect(optionsButton).ToBeFocusedAsync();
+
+        // Act: delete the selected step without a confirmation dialog
+        await optionsButton.ClickAsync();
+        await Page.RunAndWaitForResponseAsync(
+            () => deleteButton.ClickAsync(),
+            response => response.Request.Method == "DELETE"
+                        && response.Url.Contains("/api/day-planning/activities/")
+                        && response.Url.Contains("/steps/")
+                        && response.Status == 204);
+
+        // Assert: only the remaining step is shown immediately
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { remainingStep });
+        await Expect(stepPlan.GetByTestId("step-count"))
+            .ToHaveTextAsync("1 stap");
+
+        // Act: leave, reload, and reopen the activity
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        await Page.ReloadAsync();
+        await activity.GetByTestId("mobile-activity-open-link").ClickAsync();
+
+        // Assert: deletion was persisted by the API
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { remainingStep });
+        await Expect(stepPlan.GetByTestId("step-count"))
+            .ToHaveTextAsync("1 stap");
+    }
+
+    [Fact]
     public async Task KeepEditedActivityInDesktopDetailsAfterReload()
     {
         // Arrange
