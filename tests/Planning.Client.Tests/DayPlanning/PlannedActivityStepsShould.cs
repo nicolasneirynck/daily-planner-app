@@ -256,7 +256,6 @@ public class PlannedActivityStepsShould : BunitContext
 
         // Act
         var target = cut.FindAll("[data-testid='step-item']")[1];
-        target.QuerySelector("[data-testid='step-options-button']")!.Click();
         target.QuerySelector("[data-testid='delete-step-button']")!.Click();
 
         // Assert: the step remains until the server confirms deletion
@@ -304,7 +303,6 @@ public class PlannedActivityStepsShould : BunitContext
 
         // Act
         var target = cut.FindAll("[data-testid='step-item']")[0];
-        target.QuerySelector("[data-testid='step-options-button']")!.Click();
         target.QuerySelector("[data-testid='delete-step-button']")!.Click();
 
         // Assert
