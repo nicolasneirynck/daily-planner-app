@@ -1,5 +1,6 @@
 using System.Net;
 using AngleSharp.Dom;
+using Bit.BlazorUI;
 using Microsoft.AspNetCore.Components;
 using NSubstitute;
 using Planning.Client.DayPlanning;
@@ -86,6 +87,102 @@ public class PlannedActivityStepsShould : BunitContext
         secondLabel.TextContent.ShouldContain("Draft outline");
         secondLabel.QuerySelector("input[type='checkbox'][data-testid='step-completion-checkbox']")!
             .HasAttribute("checked").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task MoveStepImmediatelyAndSaveItsOneBasedPosition()
+    {
+        // Arrange
+        JSInterop.Mode = JSRuntimeMode.Loose; // zet bUnits nagebootste JavaScript-omgeving in een tolerante stand. Als BitSortable tijdens het renderen een JS-functie aanroept waarvoor de test geen gedrag heeft ingesteld, geeft bUnit een standaardwaarde terug. In de standaardstand (Strict) zou zo’n onverwachte aanroep de test laten falen. Loose bewijst dus niet dat de sleepinteractie in de browser werkt; het laat deze componenttest zich op de opslagtoestand richten.
+        var client = RegisterClient();
+        var pendingSave = new TaskCompletionSource<ClientResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.MoveStepAsync(101, 12, 1, Arg.Any<CancellationToken>())
+            .Returns(pendingSave.Task);
+        var activity = ActivityWithSteps(firstCompleted: true);
+        
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity));
+        var sortable = cut.FindComponent<BitSortable<PlannedActivityStepDto>>();
+
+        // Act
+        var moveTask = cut.InvokeAsync(() => sortable.Instance.MoveAsync(activity.Steps[1], 0));
+
+        // Assert: the new order is visible before saving finishes
+        await cut.WaitForAssertionAsync(() =>
+        {
+            StepNames(cut).ShouldBe(["Draft outline", "Gather notes"]);
+            _ = client.Received(1).MoveStepAsync(101, 12, 1, Arg.Any<CancellationToken>());
+        });
+
+        pendingSave.SetResult(new ClientResult(HttpStatusCode.NoContent));
+        (await moveTask).ShouldBeTrue();
+        StepNames(cut).ShouldBe(["Draft outline", "Gather notes"]);
+        cut.FindAll("[data-testid='step-completion-checkbox']")
+            .Select(checkbox => checkbox.IsChecked())
+            .ShouldBe([false, true]);
+        cut.FindAll("[data-testid='step-reorder-error']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RestoreSavedOrderAndShowErrorWhenMoveFails()
+    {
+        // Arrange
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var client = RegisterClient();
+        var pendingSave = new TaskCompletionSource<ClientResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.MoveStepAsync(101, 12, 1, Arg.Any<CancellationToken>())
+            .Returns(pendingSave.Task);
+        var activity = ActivityWithSteps();
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity));
+        var sortable = cut.FindComponent<BitSortable<PlannedActivityStepDto>>();
+
+        // Act
+        var moveTask = cut.InvokeAsync(() => sortable.Instance.MoveAsync(activity.Steps[1], 0));
+        await cut.WaitForAssertionAsync(() =>
+            StepNames(cut).ShouldBe(["Draft outline", "Gather notes"]));
+        pendingSave.SetResult(new ClientResult(HttpStatusCode.InternalServerError, "Move failed."));
+
+        // Assert
+        (await moveTask).ShouldBeFalse();
+        StepNames(cut).ShouldBe(["Gather notes", "Draft outline"]);
+        cut.Find("[data-testid='step-reorder-error'][role='alert']")
+            .TextContent.ShouldContain("Volgorde opslaan is niet gelukt.");
+    }
+
+    [Fact]
+    public async Task KeepNewActivityStepOrderWhenPreviousMoveCompletesLate()
+    {
+        // Arrange
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var client = RegisterClient();
+        var pendingSave = new TaskCompletionSource<ClientResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.MoveStepAsync(101, 12, 1, Arg.Any<CancellationToken>())
+            .Returns(pendingSave.Task);
+        var activity = ActivityWithSteps();
+        var cut = Render<PlannedActivitySteps>(parameters => parameters
+            .Add(component => component.Activity, activity));
+        var sortable = cut.FindComponent<BitSortable<PlannedActivityStepDto>>();
+
+        // Act
+        var moveTask = cut.InvokeAsync(() => sortable.Instance.MoveAsync(activity.Steps[1], 0));
+        await cut.WaitForAssertionAsync(() =>
+            _ = client.Received(1).MoveStepAsync(101, 12, 1, Arg.Any<CancellationToken>()));
+
+        var nextActivity = ActivityWithSteps();
+        nextActivity.Id = 202;
+        nextActivity.Steps[0].Name = "Review notes";
+        nextActivity.Steps[1].Name = "File report";
+        cut.Render(parameters => parameters.Add(component => component.Activity, nextActivity));
+        pendingSave.SetResult(new ClientResult(HttpStatusCode.NoContent));
+        await moveTask;
+
+        // Assert
+        StepNames(cut).ShouldBe(["Review notes", "File report"]);
+        cut.FindAll("[data-testid='step-reorder-error']").ShouldBeEmpty();
     }
 
     [Theory]
@@ -452,6 +549,11 @@ public class PlannedActivityStepsShould : BunitContext
         Services.AddSingleton(client);
         return client;
     }
+
+    private static string[] StepNames(IRenderedComponent<PlannedActivitySteps> cut) =>
+        cut.FindAll("[data-testid='step-name-text']")
+            .Select(name => name.TextContent.Trim())
+            .ToArray();
 
     /// <summary>
     /// Creates an activity with two ordered steps for completion-state scenarios.
