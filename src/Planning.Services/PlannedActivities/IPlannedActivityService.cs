@@ -23,6 +23,9 @@ public interface IPlannedActivityService
     Task<Result> SetStepCompletionAsync(
         int activityId, int stepId, bool isCompleted, CancellationToken ctx = default);
 
+    Task<Result> MoveStepAsync(
+        int activityId, int stepId, int targetPosition, CancellationToken ctx = default);
+
     Task<Result> DeleteStepAsync(
         int activityId, int stepId, CancellationToken ctx = default);
 

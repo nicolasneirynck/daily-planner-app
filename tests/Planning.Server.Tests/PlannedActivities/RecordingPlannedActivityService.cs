@@ -25,6 +25,10 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public int? CompletionStepId { get; private set; }
     public bool? UpdatedStepIsCompleted { get; private set; }
 
+    public int? MovedStepActivityId { get; private set; }
+    public int? MovedStepId { get; private set; }
+    public int? MovedStepTargetPosition { get; private set; }
+
     public int? DeletedStepActivityId { get; private set; }
     public int? DeletedStepId { get; private set; }
 
@@ -107,6 +111,15 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
         CompletionStepId = stepId;
         UpdatedStepIsCompleted = isCompleted;
         
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> MoveStepAsync(
+        int activityId, int stepId, int targetPosition, CancellationToken ctx = default)
+    {
+        MovedStepActivityId = activityId;
+        MovedStepId = stepId;
+        MovedStepTargetPosition = targetPosition;
         return Task.FromResult(Result.Success());
     }
 

@@ -22,4 +22,29 @@ public class StepPlan
 
         return step;
     }
+
+    public void MoveStep(PlannedActivityStep step, int targetPosition)
+    {
+        if (!_steps.Contains(step))
+            throw new ArgumentException("Step does not belong to this plan.", nameof(step));
+
+        if (targetPosition < 1 || targetPosition > _steps.Count)
+            throw new ArgumentOutOfRangeException(nameof(targetPosition));
+
+        var orderedSteps = _steps.OrderBy(item => item.SortOrder).ToList();
+        var currentIndex = orderedSteps.IndexOf(step);
+        var targetIndex = targetPosition - 1;
+
+        if (currentIndex == targetIndex)
+            return;
+
+        orderedSteps.RemoveAt(currentIndex);
+        orderedSteps.Insert(targetIndex, step);
+
+        for (var index = 0; index < orderedSteps.Count; index++)
+            orderedSteps[index].SetSortOrder(index + 1);
+
+        _steps.Clear();
+        _steps.AddRange(orderedSteps);
+    }
 }

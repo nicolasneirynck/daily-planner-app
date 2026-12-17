@@ -6,6 +6,12 @@ using Microsoft.Extensions.Options;
 
 namespace Planning.Server.Tests.DayPlanning;
 
+/// <summary>
+/// Authenticates test requests using the user ID and optional role supplied in request headers.
+/// </summary>
+/// <param name="options">The authentication scheme options.</param>
+/// <param name="logger">The logger factory for the authentication handler.</param>
+/// <param name="encoder">The URL encoder for the authentication handler.</param>
 public sealed class TestAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,

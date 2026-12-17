@@ -257,6 +257,39 @@ public class PlannedActivityService(
         return Result.Success();
     }
 
+    public async Task<Result> MoveStepAsync(
+        int activityId, int stepId, int targetPosition, CancellationToken ctx = default)
+    {
+        var userId = sessionContextProvider.User?.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Result.Unauthorized();
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ctx);
+        var activity = await dbContext.PlannedActivities
+            .Include(item => item.Steps)
+            .SingleOrDefaultAsync(item => item.Id == activityId && item.UserId == userId, ctx);
+
+        if (activity is null)
+            return Result.NotFound("Planned activity was not found.");
+
+        var step = activity.Steps.SingleOrDefault(item => item.Id == stepId);
+        if (step is null)
+            return Result.NotFound("Planned activity step was not found.");
+
+        if (targetPosition < 1 || targetPosition > activity.Steps.Count)
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(targetPosition),
+                ErrorMessage = "Target position must be within the step plan."
+            });
+
+        activity.StepPlan.MoveStep(step, targetPosition);
+        await dbContext.SaveChangesAsync(ctx);
+        await transaction.CommitAsync(ctx);
+
+        return Result.Success();
+    }
+
     public async Task<Result> DeleteStepAsync(
         int activityId, int stepId, CancellationToken ctx = default)
     {
