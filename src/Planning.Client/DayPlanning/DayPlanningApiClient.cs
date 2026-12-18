@@ -54,6 +54,18 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
     }
 
     /// <inheritdoc />
+    async Task<ClientResult> IDayPlanningClient.MoveStepAsync(
+        int activityId, int stepId, int targetPosition, CancellationToken ctx)
+    {
+        using var response = await httpClient.PutAsJsonAsync(
+            $"/api/day-planning/activities/{activityId}/steps/{stepId}/position",
+            new MoveStepRequest { TargetPosition = targetPosition },
+            ctx);
+
+        return await ApiResponseReader.ReadAsync(response, ctx);
+    }
+
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.DeleteStepAsync(
         int activityId, int stepId, CancellationToken ctx)
     {

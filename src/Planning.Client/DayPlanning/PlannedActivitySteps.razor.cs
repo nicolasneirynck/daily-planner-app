@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using Bit.BlazorUI;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Planning.Shared.PlannedActivities;
@@ -7,7 +8,7 @@ using Planning.Shared.PlannedActivities;
 namespace Planning.Client.DayPlanning;
 
 /// <summary>
-/// Displays an activity's steps and saves additions, completion changes, and deletions.
+/// Displays an activity's steps and saves additions, completion changes, reordering, and deletions.
 /// </summary>
 public partial class PlannedActivitySteps
 {
@@ -29,6 +30,24 @@ public partial class PlannedActivitySteps
     private List<PlannedActivityStepDto> _steps = [];
     private readonly HashSet<int> _savingStepIds = [];
     private readonly string _popoverIdPrefix = $"step-options-{Guid.NewGuid():N}";
+    private readonly BitSortableClassStyles _sortableClasses = new()
+    {
+        Item = "step-plan-list-item",
+        Chosen = "step-plan-chosen",
+        Ghost = "step-plan-ghost",
+        Drag = "step-plan-drag"
+    };
+    private readonly BitSortableStrings _sortableStrings = new()
+    {
+        Instructions = "Druk op spatie of Enter om een stap op te pakken. Verplaats met de pijltjestoetsen, Home of End. Druk op spatie of Enter om neer te zetten, of op Escape om te annuleren.",
+        RoleDescription = "verplaatsbare stap",
+        PickedUp = item => $"{item.Item} opgepakt, positie {item.Position} van {item.Count}.",
+        Moved = item => $"{item.Item} verplaatst naar positie {item.Position} van {item.Count}.",
+        Dropped = item => $"{item.Item} neergezet op positie {item.Position} van {item.Count}.",
+        Canceled = item => $"Verplaatsen van {item.Item} geannuleerd.",
+        Refused = item => $"{item.Item} kan niet naar deze positie worden verplaatst.",
+        Locked = item => $"{item.Item} kan nu niet worden verplaatst."
+    };
     private FailedStepCompletion? _failedCompletion;
     private FailedStepDeletion? _failedDeletion;
     private StepNameModel _model = new();
@@ -38,11 +57,13 @@ public partial class PlannedActivitySteps
     private ElementReference _addButton;
     private bool _isEditing;
     private bool _isSaving;
+    private bool _isReordering;
     private int? _deletingStepId;
     private bool _focusNameAfterRender;
     private bool _focusAddAfterRender;
     private string? _serverNameError;
     private string? _saveError;
+    private string? _reorderError;
 
     /// <summary>
     /// Creates the edit context used for step-name validation.
@@ -71,8 +92,10 @@ public partial class PlannedActivitySteps
         _savingStepIds.Clear();
         _failedCompletion = null;
         _failedDeletion = null;
+        _reorderError = null;
         _isEditing = false;
         _isSaving = false;
+        _isReordering = false;
         _deletingStepId = null;
         _focusNameAfterRender = false;
         _focusAddAfterRender = false;
@@ -105,6 +128,9 @@ public partial class PlannedActivitySteps
     /// </summary>
     private void OpenEditor()
     {
+        if (_isReordering)
+            return;
+
         _isEditing = true;
         _focusNameAfterRender = true;
     }
@@ -182,6 +208,59 @@ public partial class PlannedActivitySteps
     }
 
     /// <summary>
+    /// Confirms a visible move only after the server saves its one-based position.
+    /// BitSortable restores the prior order when this callback returns false.
+    /// </summary>
+    private async Task<bool> ConfirmStepMoveAsync(BitSortableEventArgs<PlannedActivityStepDto> move)
+    {
+        var activity = Activity;
+        if (!ReferenceEquals(activity, _loadedActivity) ||
+            _isReordering || _isSaving || _deletingStepId is not null ||
+            _savingStepIds.Count > 0 || !_steps.Contains(move.Item))
+            return false;
+
+        _isReordering = true;
+        _reorderError = null;
+        StateHasChanged(); // zo kan de gebruiker tijdens het wachten op de API zien dat de stap wordt opgeslagen (rij krijgt aria-busy="true"), de checkbox en optiesknop worden uitgeschakeld, en een oude foutmelding verdwijnt.
+
+        var saved = false;
+        try
+        {
+            var result = await DayPlanningClient.MoveStepAsync(
+                activity.Id, move.Item.Id, move.NewIndex + 1);
+            saved = result.IsSuccess;
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   or JsonException
+                                   or InvalidOperationException)
+        {
+            Log.Warning(ex,
+                "Could not move step {StepId} in activity {ActivityId}",
+                move.Item.Id, activity.Id);
+        }
+        finally
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+            {
+                // zorgen dat de SortOrder-waarde van elk object overeenkomt met zijn nieuwe plek in de lijst. BitSortable heeft eerder al de volgorden van de objecten in _steps aangepast bij het verslepen
+                // enkel bij saved == true -> Mislukt de opslag, dan geeft ConfirmStepMoveAsync false terug en zet BitSortable de lijst terug
+                if (saved)
+                {
+                    for (var index = 0; index < _steps.Count; index++)
+                        _steps[index].SortOrder = index + 1;
+                }
+                else
+                    _reorderError = "Volgorde opslaan is niet gelukt. De vorige volgorde is hersteld.";
+
+                _isReordering = false;
+                StateHasChanged();
+            }
+        }
+
+        return saved;
+    }
+
+    /// <summary>
     /// Saves one completion change and updates the displayed state only after success.
     /// Ignores a late response if a different activity has been opened.
     /// </summary>
@@ -191,6 +270,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
+            _isReordering ||
             _deletingStepId == step.Id ||
             !_savingStepIds.Add(step.Id))
             return;
@@ -240,6 +320,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
+            _isReordering ||
             _deletingStepId is not null ||
             _savingStepIds.Contains(step.Id) ||
             !_steps.Contains(step))
@@ -296,7 +377,7 @@ public partial class PlannedActivitySteps
     /// </summary>
     private async Task SaveStepAsync()
     {
-        if (_isSaving)
+        if (_isSaving || _isReordering)
             return;
 
         _isSaving = true;

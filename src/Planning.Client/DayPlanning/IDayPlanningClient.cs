@@ -36,6 +36,12 @@ public interface IDayPlanningClient
         int activityId, int stepId, bool isCompleted, CancellationToken ctx = default);
 
     /// <summary>
+    /// Moves a step to a one-based position in its planned activity.
+    /// </summary>
+    Task<ClientResult> MoveStepAsync(
+        int activityId, int stepId, int targetPosition, CancellationToken ctx = default);
+
+    /// <summary>
     /// Removes one step from a planned activity.
     /// </summary>
     /// <param name="activityId">The planned activity that owns the step.</param>

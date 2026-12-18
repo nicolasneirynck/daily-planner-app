@@ -1,3 +1,4 @@
+using Bit.BlazorUI;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -11,6 +12,8 @@ try
 
     builder.RootComponents.Add<App>("#app");
     builder.RootComponents.Add<HeadOutlet>("head::after");
+
+    builder.Services.AddBitBlazorUIExtrasServices();
     
 
     Log.Logger = new LoggerConfiguration()

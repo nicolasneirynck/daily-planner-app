@@ -1,4 +1,5 @@
 @using Planning.Shared.PlannedActivities
+@using Bit.BlazorUI
 
 <section class="step-plan" aria-labelledby="step-plan-title">
     <header class="step-plan-header">
@@ -34,17 +35,33 @@
     }
     else if (_steps.Count > 0)
     {
-        <ol class="step-plan-list" data-testid="step-list" role="list">
-            @for (var index = 0; index < _steps.Count; index++)
-            {
-                var step = _steps[index];
-                <li @key="step.Id" data-testid="step-item">
+        <BitSortable TItem="PlannedActivityStepDto"
+                     @key="Activity"
+                     Items="_steps"
+                     ItemKey="step => step.Id"
+                     ItemLabel="step => step.Name"
+                     AriaLabel="Stappenplan"
+                     Class="step-plan-list"
+                     data-testid="step-list"
+                     Direction="BitSortableDirection.Vertical"
+                     Handle=".step-plan-completion-label"
+                     Delay="180"
+                     TouchDelay="300"
+                     Pull="BitSortablePull.None"
+                     Put="false"
+                     Classes="_sortableClasses"
+                     Strings="_sortableStrings"
+                     Disabled="@(_isSaving || _deletingStepId is not null || _savingStepIds.Count > 0)"
+                     ConfirmDrop="ConfirmStepMoveAsync">
+            <ItemTemplate Context="step">
+                <div data-testid="step-item">
                     <div class="step-plan-row"
-                         aria-busy="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id ? "true" : "false")">
+                         aria-busy="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id ? "true" : "false")">
                         <label class="step-plan-completion-label" data-testid="step-row-label">
+                            <span class="step-reorder-cue" aria-hidden="true">⠿</span>
 
                             <span class="step-plan-number" data-testid="step-number" aria-hidden="true">
-                                @(index + 1)
+                                @(_steps.IndexOf(step) + 1)
                             </span>
 
                             <span class="step-plan-name @(step.IsCompleted ? "step-name-completed" : "")"
@@ -57,7 +74,7 @@
                                 <input type="checkbox"
                                        class="step-completion-checkbox"
                                        data-testid="step-completion-checkbox"
-                                       disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                       disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
                                        @bind:get="step.IsCompleted"
                                        @bind:set="isCompleted => SaveStepCompletionAsync(step, isCompleted)" />
                                 <span class="lucide-icon icon-check step-completion-check"
@@ -77,7 +94,7 @@
                                 data-testid="step-options-button"
                                 aria-label="@($"Opties voor stap {step.Name}")"
                                 popovertarget="@StepPopoverId(step.Id)"
-                                disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)">
+                                disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)">
                             <span aria-hidden="true">⋮</span>
                         </button>
                         <div id="@StepPopoverId(step.Id)" class="step-options-popover" popover="auto">
@@ -86,15 +103,15 @@
                                     aria-label="@($"Verwijder stap {step.Name}")"
                                     popovertarget="@StepPopoverId(step.Id)"
                                     popovertargetaction="hide"
-                                    disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                    disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
                                     @onclick="() => DeleteStepAsync(step)">
                                 Verwijderen
                             </button>
                         </div>
                     </div>
-                </li>
-            }
-        </ol>
+                </div>
+            </ItemTemplate>
+        </BitSortable>
     }
 
     @if (_isEditing)
@@ -145,10 +162,10 @@
             }
 
             <div class="step-plan-form-actions">
-                <button type="button" class="step-cancel-button" disabled="@_isSaving" @onclick="CloseEditor">
+                <button type="button" class="step-cancel-button" disabled="@(_isSaving || _isReordering)" @onclick="CloseEditor">
                     Annuleren
                 </button>
-                <button type="submit" class="step-save-button" data-testid="save-step-button" disabled="@_isSaving">
+                <button type="submit" class="step-save-button" data-testid="save-step-button" disabled="@(_isSaving || _isReordering)">
                     @(_isSaving ? "Opslaan..." : "Stap toevoegen")
                 </button>
             </div>
@@ -160,13 +177,21 @@
                 class="step-add-button"
                 data-testid="add-step-button"
                 @ref="_addButton"
+                disabled="@_isReordering"
                 @onclick="OpenEditor">
             <span aria-hidden="true">＋</span>
             Stap toevoegen
         </button>
     }
 
-    @if (_failedCompletion is not null)
+    @if (_reorderError is not null)
+    {
+        <div class="step-action-snackbar" data-testid="step-reorder-error" role="alert">
+            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
+            <span>@_reorderError</span>
+        </div>
+    }
+    else if (_failedCompletion is not null)
     {
         <div class="step-action-snackbar"
              data-testid="step-completion-snackbar"

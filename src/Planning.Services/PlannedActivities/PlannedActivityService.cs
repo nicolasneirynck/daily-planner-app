@@ -283,8 +283,22 @@ public class PlannedActivityService(
                 ErrorMessage = "Target position must be within the step plan."
             });
 
+        var previousSortOrders = activity.Steps.ToDictionary(item => item.Id, item => item.SortOrder);
         activity.StepPlan.MoveStep(step, targetPosition);
-        await dbContext.SaveChangesAsync(ctx);
+        var changedSteps = activity.Steps
+            .Where(item => item.SortOrder != previousSortOrders[item.Id])
+            .ToList();
+
+        // ExecuteUpdate sends each change directly to PostgreSQL, avoiding EF Core's
+        // update ordering cycle. The deferrable constraint checks uniqueness at commit.
+        foreach (var changedStep in changedSteps)
+        {
+            await dbContext.PlannedActivitySteps
+                .Where(item => item.Id == changedStep.Id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(item => item.SortOrder, changedStep.SortOrder), ctx);
+        }
+
         await transaction.CommitAsync(ctx);
 
         return Result.Success();
