@@ -62,7 +62,7 @@
     line-height: 1.45;
 }
 
-.step-plan-list {
+.step-plan ::deep .step-plan-list {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
@@ -71,12 +71,33 @@
     list-style: none;
 }
 
-.step-plan-list li {
+.step-plan ::deep .step-plan-list-item {
     display: block;
     min-width: 0;
     border: 1px solid var(--card-border);
     border-radius: 0.75rem;
     background: var(--surface);
+}
+
+.step-plan ::deep .step-plan-chosen {
+    outline: 2px solid var(--accent-coral);
+    outline-offset: 2px;
+    background: #fff3ec;
+}
+
+.step-plan ::deep .step-plan-ghost {
+    border-color: var(--accent-coral);
+    background: #fff3ec;
+}
+
+.step-reorder-cue {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: #53606d;
+    font-size: 1.5rem;
 }
 
 .step-plan-number {

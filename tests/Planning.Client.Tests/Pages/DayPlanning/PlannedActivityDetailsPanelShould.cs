@@ -110,6 +110,8 @@ public class PlannedActivityDetailsPanelShould : BunitContext
     public void ShowNewStepInDayPlanningAfterClosingDesktopDetails()
     {
         // Arrange
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true);
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true);
         var client = RegisterServiceWithActivity(isCompleted: false);
         client.AddStepAsync(101, Arg.Any<AddPlannedActivityStepRequest>(),
                 Arg.Any<CancellationToken>())

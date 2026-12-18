@@ -45,6 +45,13 @@ html, body {
     font-family: 'Inter', Helvetica, Arial, sans-serif;
 }
 
+.step-plan-drag {
+    border: 2px solid var(--accent-coral);
+    border-radius: 0.75rem;
+    background: white;
+    box-shadow: 0 0.75rem 1.5rem #19223133;
+}
+
 h1:focus {
     outline: none;
 }

@@ -260,6 +260,73 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
+    public async Task KeepDraggedStepOrderAfterReopeningActivity()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        const string firstStep = "Put on walking shoes";
+        const string secondStep = "Fill water bottle";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today, firstStep, secondStep);
+
+        await Page.SetViewportSizeAsync(1440, 900);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        await activity.GetByTestId("activity-open-button").ClickAsync();
+
+        var stepPlan = Page.GetByRole(AriaRole.Region, new() { Name = "Stappenplan" });
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { firstStep, secondStep });
+        var firstRow = await stepPlan.GetByTestId("step-row-label").Nth(0).BoundingBoxAsync(); // BoundingBoxAsync() vraagt Playwright waar een element op het scherm staat en hoe groot het is. firstRow bevat daarna ongeveer X, Y, Width en Height in pixels. Een sleep-test kan daarmee bijvoorbeeld het midden van de rij berekenen en de muis daarheen bewegen
+        var secondRow = await stepPlan.GetByTestId("step-row-label").Nth(1).BoundingBoxAsync();
+        Assert.NotNull(firstRow);
+        Assert.NotNull(secondRow);
+
+        // Act: hold the second row before dragging it above the first
+        /*
+         * RunAndWaitForResponseAsync doet twee dingen in de juiste volgorde:
+           1. Playwright begint te luisteren naar netwerkresponses van de pagina.
+           2. Het voert de meegegeven actie uit: hier de muisbeweging waarmee je de stap versleept.
+           
+           De tweede parameter is een filter. Playwright wacht op een response waarvan het verzoek PUT is, de URL bij de activiteit hoort en eindigt op /position, en de status 204 is.
+         */
+        await Page.RunAndWaitForResponseAsync(async () =>
+            {
+                await Page.Mouse.MoveAsync(secondRow.X + secondRow.Width / 2,
+                    secondRow.Y + secondRow.Height / 2);
+                await Page.Mouse.DownAsync();
+                await Task.Delay(300);
+                await Page.Mouse.MoveAsync(firstRow.X + firstRow.Width / 2,
+                    firstRow.Y + firstRow.Height / 2, new() { Steps = 12 });
+                await Page.Mouse.UpAsync();
+            },
+            response => response.Request.Method == "PUT"
+                        && response.Url.Contains("/api/day-planning/activities/")
+                        && response.Url.EndsWith("/position")
+                        && response.Status == 204);
+
+        // Assert: the order changes immediately without completing either step
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { secondStep, firstStep });
+        await Expect(stepPlan.GetByTestId("step-completion-checkbox").Nth(0))
+            .Not.ToBeCheckedAsync();
+        await Expect(stepPlan.GetByTestId("step-completion-checkbox").Nth(1))
+            .Not.ToBeCheckedAsync();
+
+        // Act: reload and reopen the saved activity
+        await Page.ReloadAsync();
+        await activity.GetByTestId("activity-open-button").ClickAsync();
+
+        // Assert: the saved order is restored
+        await Expect(stepPlan.GetByTestId("step-name-text"))
+            .ToHaveTextAsync(new[] { secondStep, firstStep });
+    }
+
+    [Fact]
     public async Task KeepStepCompletionChangesAfterReopeningMobileActivity()
     {
         // Arrange
