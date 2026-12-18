@@ -53,6 +53,45 @@ public class MoveStepShould(PostgreSqlFixture fixture)
             ]);
     }
 
+    [Fact]
+    public async Task SwapStepsAtAdjacentPositionsAndPreserveDetailsWhenReopened()
+    {
+        // Arrange
+        var userId = Guid.NewGuid().ToString();
+        await using var dbContext = fixture.CreateContext();
+        var blocks = await AddUserWithTimeBlocksAsync(dbContext, userId);
+        var activity = NewActivity(userId, blocks[0].Id, "Prepare presentation");
+        var first = activity.StepPlan.AddStep("Gather notes");
+        var second = activity.StepPlan.AddStep("Draft outline");
+        var third = activity.StepPlan.AddStep("Practice talk");
+        first.SetCompletion(true);
+        dbContext.PlannedActivities.Add(activity);
+        await dbContext.SaveChangesAsync();
+
+        await using var moveContext = fixture.CreateContext();
+        var moveService = CreateAuthenticatedPlannedActivityService(moveContext, userId);
+
+        // Act
+        // Both positions are occupied. Intermediate updates require the unique
+        // sort-order constraint to be checked at commit.
+        var result = await moveService.MoveStepAsync(activity.Id, second.Id, 1);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        await using var reopenedContext = fixture.CreateContext();
+        var reopenedService = CreateAuthenticatedPlannedActivityService(reopenedContext, userId);
+        var reopenedActivity = await reopenedService.GetActivityAsync(activity.Id);
+        reopenedActivity.IsSuccess.ShouldBeTrue();
+        reopenedActivity.Value.Steps
+            .Select(step => (step.Id, step.Name, step.SortOrder, step.IsCompleted))
+            .ToArray()
+            .ShouldBe([
+                (second.Id, "Draft outline", 1, false),
+                (first.Id, "Gather notes", 2, true),
+                (third.Id, "Practice talk", 3, false)
+            ]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(3)]
