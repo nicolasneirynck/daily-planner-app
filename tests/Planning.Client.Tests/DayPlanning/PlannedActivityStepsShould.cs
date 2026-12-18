@@ -12,6 +12,12 @@ namespace Planning.Client.Tests.DayPlanning;
 
 public class PlannedActivityStepsShould : BunitContext
 {
+    public PlannedActivityStepsShould()
+    {
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true);
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true);
+    }
+
     [Fact]
     public void ShowEmptyStateWhenActivityHasNoSteps()
     {
