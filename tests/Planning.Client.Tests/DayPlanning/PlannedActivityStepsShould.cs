@@ -14,8 +14,9 @@ public class PlannedActivityStepsShould : BunitContext
 {
     public PlannedActivityStepsShould()
     {
-        JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true);
-        JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true);
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.configure", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true).SetVoidResult();
     }
 
     [Fact]
@@ -156,6 +157,9 @@ public class PlannedActivityStepsShould : BunitContext
         StepNames(cut).ShouldBe(["Gather notes", "Draft outline"]);
         cut.Find("[data-testid='step-reorder-error'][role='alert']")
             .TextContent.ShouldContain("Volgorde opslaan is niet gelukt.");
+        cut.FindAll("[data-testid='step-reorder-error'], [data-testid='step-list']")
+            .Select(element => element.GetAttribute("data-testid"))
+            .ShouldBe(["step-reorder-error", "step-list"]);
     }
 
     [Fact]
@@ -261,7 +265,7 @@ public class PlannedActivityStepsShould : BunitContext
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
-    public void ShowRetrySnackbarAndRestoreLastSavedStatusWhenCompletionFails(
+    public void ShowInlineErrorAndRestoreLastSavedStatusWhenCompletionFails(
         bool initialStatus, bool requestedStatus)
     {
         // Arrange
@@ -286,9 +290,11 @@ public class PlannedActivityStepsShould : BunitContext
             var checkboxes = cut.FindAll("[data-testid='step-completion-checkbox']");
             checkboxes[0].IsChecked().ShouldBe(initialStatus);
             checkboxes[1].HasAttribute("checked").ShouldBeFalse();
-            cut.Find("[data-testid='step-completion-snackbar'][role='alert']")
-                .TextContent.ShouldContain("Stap kon niet worden opgeslagen.");
-            cut.Find("[data-testid='retry-step-completion-button']")
+            var rows = cut.FindAll("[data-testid='step-item']");
+            var error = rows[0].QuerySelector("[role='alert']").ShouldNotBeNull();
+            error.TextContent.ShouldContain("Stap kon niet worden opgeslagen.");
+            rows[1].QuerySelector("[role='alert']").ShouldBeNull();
+            error.QuerySelector("[data-testid='retry-step-completion-button']").ShouldNotBeNull()
                 .GetAttribute("aria-label").ShouldBe("Opnieuw opslaan: Gather notes");
         });
 
@@ -302,7 +308,7 @@ public class PlannedActivityStepsShould : BunitContext
                 101, 11, requestedStatus, Arg.Any<CancellationToken>());
             cut.FindAll("[data-testid='step-completion-checkbox']")[0]
                 .IsChecked().ShouldBe(requestedStatus);
-            cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
+            cut.FindAll("[role='alert']").ShouldBeEmpty();
         });
     }
 
@@ -331,7 +337,7 @@ public class PlannedActivityStepsShould : BunitContext
         // Assert
         cut.FindAll("[data-testid='step-completion-checkbox']")[0]
             .HasAttribute("checked").ShouldBeFalse();
-        cut.FindAll("[data-testid='step-completion-snackbar']").ShouldBeEmpty();
+        cut.FindAll("[role='alert']").ShouldBeEmpty();
     }
 
     [Fact]
@@ -416,9 +422,11 @@ public class PlannedActivityStepsShould : BunitContext
             cut.FindAll("[data-testid='step-name-text']")
                 .Select(name => name.TextContent.Trim())
                 .ShouldBe(["Gather notes", "Draft outline"]);
-            cut.Find("[data-testid='step-deletion-snackbar'][role='alert']")
-                .TextContent.ShouldContain("Stap kon niet worden verwijderd.");
-            cut.Find("[data-testid='retry-step-deletion-button']")
+            var rows = cut.FindAll("[data-testid='step-item']");
+            var error = rows[0].QuerySelector("[role='alert']").ShouldNotBeNull();
+            error.TextContent.ShouldContain("Stap kon niet worden verwijderd.");
+            rows[1].QuerySelector("[role='alert']").ShouldBeNull();
+            error.QuerySelector("[data-testid='retry-step-deletion-button']").ShouldNotBeNull()
                 .GetAttribute("aria-label").ShouldBe("Opnieuw verwijderen: Gather notes");
             cut.Find("[data-testid='step-count']").TextContent.ShouldContain("2 stappen");
         });
@@ -434,7 +442,7 @@ public class PlannedActivityStepsShould : BunitContext
             cut.FindAll("[data-testid='step-name-text']")
                 .Select(name => name.TextContent.Trim())
                 .ShouldBe(["Draft outline"]);
-            cut.FindAll("[data-testid='step-deletion-snackbar']").ShouldBeEmpty();
+            cut.FindAll("[role='alert']").ShouldBeEmpty();
             cut.Find("[data-testid='step-count']").TextContent.ShouldContain("1 stap");
         });
     }

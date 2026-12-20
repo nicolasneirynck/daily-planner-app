@@ -35,6 +35,13 @@
     }
     else if (_steps.Count > 0)
     {
+        @if (_reorderError is not null)
+        {
+            <p class="step-action-error" data-testid="step-reorder-error" role="alert">
+                @_reorderError
+            </p>
+        }
+
         <BitSortable TItem="PlannedActivityStepDto"
                      @key="Activity"
                      Items="_steps"
@@ -109,6 +116,27 @@
                             </button>
                         </div>
                     </div>
+
+                    @if (_failedCompletion?.StepId == step.Id)
+                    {
+                        <div class="step-action-error" role="alert">
+                            <span>Stap kon niet worden opgeslagen.</span>
+                            <button type="button"
+                                    data-testid="retry-step-completion-button"
+                                    aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
+                                    @onclick="RetryStepCompletionAsync">Opnieuw</button>
+                        </div>
+                    }
+                    else if (_failedDeletion?.StepId == step.Id)
+                    {
+                        <div class="step-action-error" role="alert">
+                            <span>Stap kon niet worden verwijderd.</span>
+                            <button type="button"
+                                    data-testid="retry-step-deletion-button"
+                                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
+                                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
+                        </div>
+                    }
                 </div>
             </ItemTemplate>
         </BitSortable>
@@ -182,39 +210,5 @@
             <span aria-hidden="true">＋</span>
             Stap toevoegen
         </button>
-    }
-
-    @if (_reorderError is not null)
-    {
-        <div class="step-action-snackbar" data-testid="step-reorder-error" role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>@_reorderError</span>
-        </div>
-    }
-    else if (_failedCompletion is not null)
-    {
-        <div class="step-action-snackbar"
-             data-testid="step-completion-snackbar"
-             role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>Stap kon niet worden opgeslagen.</span>
-            <button type="button"
-                    data-testid="retry-step-completion-button"
-                    aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
-                    @onclick="RetryStepCompletionAsync">Opnieuw</button>
-        </div>
-    }
-    else if (_failedDeletion is not null)
-    {
-        <div class="step-action-snackbar"
-             data-testid="step-deletion-snackbar"
-             role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>Stap kon niet worden verwijderd.</span>
-            <button type="button"
-                    data-testid="retry-step-deletion-button"
-                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
-                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
-        </div>
     }
 </section>
