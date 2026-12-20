@@ -12,6 +12,10 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public int? AddedStepActivityId { get; private set; }
     public AddPlannedActivityStepRequest? AddedStep { get; private set; }
 
+    public int? RestoredStepActivityId { get; private set; }
+    public RestoreStepRequest? RestoredStep { get; private set; }
+    public int RestoreStepCallCount { get; private set; }
+
     public CreatePlannedActivityRequest? CreatedActivity { get; private set; }
     public Func<CreatePlannedActivityRequest, Result<PlannedActivityDto>>? CreateActivityOverride { get; set; }
 
@@ -74,7 +78,17 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public Task<Result<PlannedActivityStepDto>> RestoreStepAsync(
         int activityId, RestoreStepRequest request, CancellationToken ctx = default)
     {
-        throw new NotImplementedException();
+        RestoredStepActivityId = activityId;
+        RestoredStep = request;
+        RestoreStepCallCount++;
+
+        return Task.FromResult(Result.Success(new PlannedActivityStepDto
+        {
+            Id = 7,
+            Name = request.Name,
+            SortOrder = request.TargetPosition,
+            IsCompleted = request.IsCompleted
+        }));
     }
 
     public Task<Result<PlannedActivityDto>> CreateActivityAsync(
