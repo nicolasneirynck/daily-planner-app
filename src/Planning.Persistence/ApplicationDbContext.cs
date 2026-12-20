@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Planning.Domain.Activities;
 using Planning.Domain.PlannedActivities;
 using Planning.Domain.TimeBlocks;
+using Planning.Persistence.PlannedActivities;
 
 namespace Planning.Persistence;
 
@@ -17,6 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> opts) :
     public DbSet<TimeBlock> TimeBlocks => Set<TimeBlock>();
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
     public DbSet<PlannedActivityStep> PlannedActivitySteps => Set<PlannedActivityStep>();
+    public DbSet<StepRestoreOperation> StepRestoreOperations => Set<StepRestoreOperation>();
   
     /// <summary>
     /// Sets default string length and decimal precision for properties without a more specific configuration.
