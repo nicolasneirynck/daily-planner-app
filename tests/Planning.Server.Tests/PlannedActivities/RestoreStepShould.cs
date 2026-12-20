@@ -20,6 +20,7 @@ public class RestoreStepShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
             "/api/day-planning/activities/42/steps/restore",
             new RestoreStepRequest
             {
+                OperationId = Guid.NewGuid(),
                 Name = "Draft outline",
                 IsCompleted = true,
                 TargetPosition = 2
@@ -50,6 +51,7 @@ public class RestoreStepShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
             "/api/day-planning/activities/42/steps/restore",
             new RestoreStepRequest
             {
+                OperationId = Guid.NewGuid(),
                 Name = "Draft outline",
                 IsCompleted = true,
                 TargetPosition = 2
@@ -69,10 +71,10 @@ public class RestoreStepShould(DayPlanningApp app) : IClassFixture<DayPlanningAp
 
         foreach (var request in new[]
                  {
-                     new RestoreStepRequest { Name = "", IsCompleted = true, TargetPosition = 2 },
-                     new RestoreStepRequest { Name = "   ", IsCompleted = true, TargetPosition = 2 },
-                     new RestoreStepRequest { Name = new string('a', 251), IsCompleted = true, TargetPosition = 2 },
-                     new RestoreStepRequest { Name = "Draft outline", IsCompleted = true, TargetPosition = 0 }
+                     new RestoreStepRequest { OperationId = Guid.NewGuid(), Name = "", IsCompleted = true, TargetPosition = 2 },
+                     new RestoreStepRequest { OperationId = Guid.NewGuid(), Name = "   ", IsCompleted = true, TargetPosition = 2 },
+                     new RestoreStepRequest { OperationId = Guid.NewGuid(), Name = new string('a', 251), IsCompleted = true, TargetPosition = 2 },
+                     new RestoreStepRequest { OperationId = Guid.NewGuid(), Name = "Draft outline", IsCompleted = true, TargetPosition = 0 }
                  })
         {
             using var response = await client.PostAsJsonAsync(

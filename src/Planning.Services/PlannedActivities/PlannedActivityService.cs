@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Planning.Domain.PlannedActivities;
 using Planning.Persistence;
+using Planning.Persistence.PlannedActivities;
 using Planning.Services.Identity;
 using Planning.Shared.PlannedActivities;
 using Planning.Shared.Identity;
@@ -110,6 +111,13 @@ public class PlannedActivityService(
         if (string.IsNullOrWhiteSpace(userId))
             return Result<PlannedActivityStepDto>.Unauthorized();
 
+        if (request.OperationId == Guid.Empty)
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.OperationId),
+                ErrorMessage = "Operation ID is required."
+            });
+
         if (string.IsNullOrWhiteSpace(request.Name))
             return Result.Invalid(new ValidationError
             {
@@ -125,13 +133,53 @@ public class PlannedActivityService(
             });
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(ctx);
-        
+
+        // Lock before reading the operation or steps so a waiting retry sees the committed result.
         var activity = await dbContext.PlannedActivities
-            .Include(item => item.Steps)
-            .SingleOrDefaultAsync(item => item.Id == activityId && item.UserId == userId, ctx);
+            .FromSql($"""
+                SELECT * FROM "PlannedActivity"
+                WHERE "Id" = {activityId} AND "UserId" = {userId}
+                FOR UPDATE
+                """)
+            .SingleOrDefaultAsync(ctx);
 
         if (activity is null)
             return Result.NotFound("Planned activity was not found.");
+
+        var operation = await dbContext.StepRestoreOperations.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.PlannedActivityId == activityId &&
+                                          item.OperationId == request.OperationId, ctx);
+
+        if (operation is not null)
+            return await GetRestoredStepAsync(operation, ctx);
+
+        // haal alle bijbehorende stappen van de activiteit op uit de database en laadt ze in activity.Steps
+        /*
+         * explicit loading in Entity Framework Core
+         *
+         * Waarom hier pas? Door idempotentiecontrole: wanneer de operatie al is uitgevoerd hoeft de backend het volledige stappenplan niet meer op te halen
+         *
+         * Wanneer het een nieuwe hersteloperatie is, heeft de backend de bestaande stappen wel nodig om
+         * - doelpositie te valideren
+         * - herstelde stap op juiste positie in te voegen
+         * - de sorteervolgorde van de overige stappen bij te werken
+         *
+         * Wat is het verschil met de include() die we vaak gebruiken?
+         * -> include is eager loading.
+         * Met explicit loading stellen we het ophalen van de stappen uit tot we zeker weten dat we ze nodig hebben.
+         * Daarnaast ook het voordeel dat we pessimistic locking kunnen toepassen. We kunnen bewust de volgorde van de databasebewerking bepalen:
+         * 1. De activiteit ophalen en vergrendelen.
+           2. Controleren of de operatie al uitgevoerd is.
+           3. Indien nodig de actuele stappen ophalen.
+           4. De stap herstellen.
+           
+           Met Include() zouden we de stappen al bij de eerste bewerking ophalen.
+           
+           Er is wel een nadeel aan explicit loading. Bij een nieuwe hersteloperatie is een extra databasequery nodig. Het is dus niet automatisch performanter dan eager loading.
+           
+           De belangrijkste reden om hier explicit loading te gebruiken is de controle over wanneer en onder welke voorwaarden je de gerelateerde gegevens ophaalt.
+         */
+        await dbContext.Entry(activity).Collection(item => item.Steps).LoadAsync(ctx);
 
         if (request.TargetPosition < 1 || request.TargetPosition > activity.Steps.Count + 1)
             return Result.Invalid(new ValidationError
@@ -158,6 +206,8 @@ public class PlannedActivityService(
 
         dbContext.PlannedActivitySteps.Add(step);
         await dbContext.SaveChangesAsync(ctx);
+        dbContext.StepRestoreOperations.Add(new StepRestoreOperation(activityId, request.OperationId, step.Id));
+        await dbContext.SaveChangesAsync(ctx);
         await transaction.CommitAsync(ctx);
 
         return Result.Success(new PlannedActivityStepDto
@@ -167,6 +217,34 @@ public class PlannedActivityService(
             SortOrder = step.SortOrder,
             IsCompleted = step.IsCompleted
         });
+    }
+
+    /// <summary>
+    /// Retrieves the current state of a previously restored step
+    /// when the same restore operation is requested again.
+    /// </summary>
+    /// <returns>
+    /// The current step details, or NotFound if the restored step
+    /// has since been deleted.
+    /// </returns>
+    private async Task<Result<PlannedActivityStepDto>> GetRestoredStepAsync(
+        StepRestoreOperation operation, CancellationToken ctx)
+    {
+        var step = await dbContext.PlannedActivitySteps
+            .Where(item => item.PlannedActivityId == operation.PlannedActivityId &&
+                           item.Id == operation.RestoredStepId)
+            .Select(item => new PlannedActivityStepDto
+            {
+                Id = item.Id,
+                Name = item.Name,
+                SortOrder = item.SortOrder,
+                IsCompleted = item.IsCompleted
+            })
+            .SingleOrDefaultAsync(ctx);
+
+        return step is null
+            ? Result.NotFound("The restored step was deleted.")
+            : Result.Success(step);
     }
 
     public async Task<Result<PlannedActivityDto>> CreateActivityAsync(

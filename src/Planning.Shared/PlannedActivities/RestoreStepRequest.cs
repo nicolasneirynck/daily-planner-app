@@ -2,6 +2,12 @@ namespace Planning.Shared.PlannedActivities;
 
 public class RestoreStepRequest
 {
+    /// <summary>
+    /// Identifies one restoration within the activity. Reuse this ID on retries only.
+    /// A repeated ID returns the current outcome without applying the supplied details again.
+    /// </summary>
+    public required Guid OperationId { get; set; }
+
     public required string Name { get; set; }
     public required bool IsCompleted { get; set; }
     /// <summary>

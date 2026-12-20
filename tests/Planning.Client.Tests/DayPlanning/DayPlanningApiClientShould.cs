@@ -176,6 +176,7 @@ public class DayPlanningApiClientShould
         // Act
         var result = await apiClient.RestoreStepAsync(42, new RestoreStepRequest
         {
+            OperationId = Guid.NewGuid(),
             Name = "Draft outline",
             IsCompleted = true,
             TargetPosition = 2
