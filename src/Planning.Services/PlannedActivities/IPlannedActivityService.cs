@@ -11,6 +11,10 @@ public interface IPlannedActivityService
         int activityId, AddPlannedActivityStepRequest request,
         CancellationToken ctx = default);
 
+    Task<Result<PlannedActivityStepDto>> RestoreStepAsync(
+        int activityId, RestoreStepRequest request,
+        CancellationToken ctx = default);
+
     Task<Result<PlannedActivityDto>> CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx = default);
 

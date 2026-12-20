@@ -71,6 +71,12 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
             }));
     }
 
+    public Task<Result<PlannedActivityStepDto>> RestoreStepAsync(
+        int activityId, RestoreStepRequest request, CancellationToken ctx = default)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<Result<PlannedActivityDto>> CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx = default)
     {

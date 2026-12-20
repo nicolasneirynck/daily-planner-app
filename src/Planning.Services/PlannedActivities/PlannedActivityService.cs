@@ -103,6 +103,72 @@ public class PlannedActivityService(
         });
     }
 
+    public async Task<Result<PlannedActivityStepDto>> RestoreStepAsync(
+        int activityId, RestoreStepRequest request, CancellationToken ctx = default)
+    {
+        var userId = sessionContextProvider.User?.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Result<PlannedActivityStepDto>.Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.Name),
+                ErrorMessage = StepRules.NameRequiredMessage
+            });
+
+        if (request.Name.Length > StepRules.MaxNameLength)
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.Name),
+                ErrorMessage = StepRules.NameTooLongMessage
+            });
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ctx);
+        
+        var activity = await dbContext.PlannedActivities
+            .Include(item => item.Steps)
+            .SingleOrDefaultAsync(item => item.Id == activityId && item.UserId == userId, ctx);
+
+        if (activity is null)
+            return Result.NotFound("Planned activity was not found.");
+
+        if (request.TargetPosition < 1 || request.TargetPosition > activity.Steps.Count + 1)
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(request.TargetPosition),
+                ErrorMessage = "Target position must be within the step plan."
+            });
+
+        var previousSortOrders = activity.Steps.ToDictionary(item => item.Id, item => item.SortOrder);
+        var step = activity.StepPlan.InsertStep(
+            request.Name, request.IsCompleted, request.TargetPosition);
+
+        foreach (var existingStep in activity.Steps.Where(item => item != step &&
+                     item.SortOrder != previousSortOrders[item.Id]))
+        {
+            await dbContext.PlannedActivitySteps
+                .Where(item => item.Id == existingStep.Id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(item => item.SortOrder, existingStep.SortOrder), ctx);
+
+            // ExecuteUpdateAsync heeft de nieuwe SortOrder al opgeslagen; markeer de geladen stap als ongewijzigd zodat SaveChangesAsync die niet opnieuw schrijft. Dit veronderstelt dat er geen andere wijzigingen aan deze stap openstaan.
+            dbContext.Entry(existingStep).State = EntityState.Unchanged;
+        }
+
+        dbContext.PlannedActivitySteps.Add(step);
+        await dbContext.SaveChangesAsync(ctx);
+        await transaction.CommitAsync(ctx);
+
+        return Result.Success(new PlannedActivityStepDto
+        {
+            Id = step.Id,
+            Name = step.Name,
+            SortOrder = step.SortOrder,
+            IsCompleted = step.IsCompleted
+        });
+    }
+
     public async Task<Result<PlannedActivityDto>> CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx = default)
     {

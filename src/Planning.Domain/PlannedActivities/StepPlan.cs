@@ -22,7 +22,11 @@ public class StepPlan
 
         return step;
     }
-
+    
+    /// <summary>
+    /// Inserts a step at the requested one-based position in the order of the current steps.
+    /// Existing SortOrder values may contain gaps; they are not used as positions.
+    /// </summary>
     public PlannedActivityStep InsertStep(string name, bool isCompleted, int targetPosition)
     {
         if (targetPosition < 1 || targetPosition > _steps.Count + 1)
