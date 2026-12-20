@@ -8,6 +8,10 @@ public sealed class RestoreStepValidator : AbstractValidator<RestoreStepRequest>
 {
     public RestoreStepValidator()
     {
+        RuleFor(request => request.OperationId)
+            .NotEmpty()
+            .WithMessage("Operation ID is required.");
+
         RuleFor(request => request.Name)
             .Must(name => !string.IsNullOrWhiteSpace(name))
             .WithMessage(StepRules.NameRequiredMessage)

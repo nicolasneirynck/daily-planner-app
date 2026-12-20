@@ -145,15 +145,18 @@ public class DayPlanningApiClientShould
         result.Value.SortOrder.ShouldBe(1);
     }
 
-    [Fact]
-    public async Task RestoreStepThroughClientInterface()
+    [Theory]
+    [InlineData(HttpStatusCode.Created)]
+    [InlineData(HttpStatusCode.OK)]
+    public async Task RestoreStepThroughClientInterface(HttpStatusCode statusCode)
     {
         // Arrange
+        var operationId = Guid.NewGuid();
         HttpRequestMessage? sentRequest = null;
         using var httpClient = new HttpClient(new StubHandler(request =>
         {
             sentRequest = request;
-            return new HttpResponseMessage(HttpStatusCode.Created)
+            return new HttpResponseMessage(statusCode)
             {
                 Content = new StringContent(
                     """
@@ -176,7 +179,7 @@ public class DayPlanningApiClientShould
         // Act
         var result = await apiClient.RestoreStepAsync(42, new RestoreStepRequest
         {
-            OperationId = Guid.NewGuid(),
+            OperationId = operationId,
             Name = "Draft outline",
             IsCompleted = true,
             TargetPosition = 2
@@ -189,12 +192,13 @@ public class DayPlanningApiClientShould
             .ShouldBe("/api/day-planning/activities/42/steps/restore");
         var body = await sentRequest.Content!.ReadFromJsonAsync<RestoreStepRequest>();
         body.ShouldNotBeNull();
+        body.OperationId.ShouldBe(operationId);
         body.Name.ShouldBe("Draft outline");
         body.IsCompleted.ShouldBeTrue();
         body.TargetPosition.ShouldBe(2);
 
         result.IsSuccess.ShouldBeTrue();
-        result.StatusCode.ShouldBe(HttpStatusCode.Created);
+        result.StatusCode.ShouldBe(statusCode);
         result.Value.ShouldNotBeNull();
         result.Value.Id.ShouldBe(18);
         result.Value.Name.ShouldBe("Draft outline");

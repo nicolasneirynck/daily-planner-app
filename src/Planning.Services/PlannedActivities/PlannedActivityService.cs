@@ -210,7 +210,7 @@ public class PlannedActivityService(
         await dbContext.SaveChangesAsync(ctx);
         await transaction.CommitAsync(ctx);
 
-        return Result.Success(new PlannedActivityStepDto
+        return Result.Created(new PlannedActivityStepDto
         {
             Id = step.Id,
             Name = step.Name,

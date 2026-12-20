@@ -117,7 +117,9 @@ public class RestoreStepShould(PostgreSqlFixture fixture)
         var retry = await RestoreAsync(activity, request);
 
         // Assert
+        first.Status.ShouldBe(ResultStatus.Created);
         retry.IsSuccess.ShouldBeTrue();
+        retry.Status.ShouldBe(ResultStatus.Ok);
         retry.Value.Id.ShouldBe(first.Value.Id);
         await AssertSingleRestorationAsync(activity.Id, request.OperationId, first.Value.Id);
     }
@@ -150,6 +152,7 @@ public class RestoreStepShould(PostgreSqlFixture fixture)
 
         // Assert
         retry.IsSuccess.ShouldBeTrue();
+        retry.Status.ShouldBe(ResultStatus.Ok);
         (retry.Value.Id, retry.Value.SortOrder, retry.Value.IsCompleted)
             .ShouldBe((first.Value.Id, 2, true));
         await using var reopened = fixture.CreateContext();
@@ -266,6 +269,7 @@ public class RestoreStepShould(PostgreSqlFixture fixture)
 
         // Assert
         results.ShouldAllBe(result => result.IsSuccess);
+        results.Select(result => result.Status).ShouldBe([ResultStatus.Created, ResultStatus.Ok], ignoreOrder: true);
         results[1].Value.Id.ShouldBe(results[0].Value.Id);
         await AssertSingleRestorationAsync(activity.Id, request.OperationId, results[0].Value.Id);
     }
