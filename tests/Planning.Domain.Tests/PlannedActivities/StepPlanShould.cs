@@ -27,6 +27,42 @@ public class StepPlanShould
     }
 
     [Fact]
+    public void InsertStepAtRequestedPositionAndPreserveExistingSteps()
+    {
+        var plan = CreateActivity().StepPlan;
+        var first = plan.AddStep("Gather notes");
+        var last = plan.AddStep("Present slides");
+        last.SetCompletion(true);
+
+        var restored = plan.InsertStep("Draft outline", true, 2);
+
+        plan.Steps.ToArray().ShouldBe([first, restored, last]);
+        plan.Steps.Select(step => (step.Name, step.SortOrder, step.IsCompleted))
+            .ToArray()
+            .ShouldBe([
+                ("Gather notes", 1, false),
+                ("Draft outline", 2, true),
+                ("Present slides", 3, true)
+            ]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void RejectInvalidInsertPositionWithoutChangingPlan(int targetPosition)
+    {
+        var plan = CreateActivity().StepPlan;
+        var existing = plan.AddStep("Gather notes");
+
+        Should.Throw<ArgumentOutOfRangeException>(() =>
+            plan.InsertStep("Draft outline", true, targetPosition));
+
+        plan.Steps.ToArray().ShouldBe([existing]);
+        existing.SortOrder.ShouldBe(1);
+        existing.IsCompleted.ShouldBeFalse();
+    }
+
+    [Fact]
     public void MoveStepForwardAndShiftInterveningSteps()
     {
         var plan = CreateActivity().StepPlan;
