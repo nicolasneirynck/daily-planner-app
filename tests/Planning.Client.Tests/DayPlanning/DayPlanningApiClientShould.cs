@@ -146,6 +146,62 @@ public class DayPlanningApiClientShould
     }
 
     [Fact]
+    public async Task RestoreStepThroughClientInterface()
+    {
+        // Arrange
+        HttpRequestMessage? sentRequest = null;
+        using var httpClient = new HttpClient(new StubHandler(request =>
+        {
+            sentRequest = request;
+            return new HttpResponseMessage(HttpStatusCode.Created)
+            {
+                Content = new StringContent(
+                    """
+                    {
+                      "id": 18,
+                      "name": "Draft outline",
+                      "isCompleted": true,
+                      "sortOrder": 2
+                    }
+                    """,
+                    Encoding.UTF8,
+                    "application/json")
+            };
+        }))
+        {
+            BaseAddress = new Uri("https://example.test")
+        };
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
+
+        // Act
+        var result = await apiClient.RestoreStepAsync(42, new RestoreStepRequest
+        {
+            Name = "Draft outline",
+            IsCompleted = true,
+            TargetPosition = 2
+        });
+
+        // Assert
+        sentRequest.ShouldNotBeNull();
+        sentRequest.Method.ShouldBe(HttpMethod.Post);
+        sentRequest.RequestUri!.AbsolutePath
+            .ShouldBe("/api/day-planning/activities/42/steps/restore");
+        var body = await sentRequest.Content!.ReadFromJsonAsync<RestoreStepRequest>();
+        body.ShouldNotBeNull();
+        body.Name.ShouldBe("Draft outline");
+        body.IsCompleted.ShouldBeTrue();
+        body.TargetPosition.ShouldBe(2);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.StatusCode.ShouldBe(HttpStatusCode.Created);
+        result.Value.ShouldNotBeNull();
+        result.Value.Id.ShouldBe(18);
+        result.Value.Name.ShouldBe("Draft outline");
+        result.Value.IsCompleted.ShouldBeTrue();
+        result.Value.SortOrder.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task UpdateActivityThroughClientInterface()
     {
         // Arrange
