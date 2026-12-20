@@ -1,0 +1,26 @@
+<div class="action-snackbar">
+    <span role="status">@Message</span>
+    <button type="button"
+            class="snackbar-action"
+            data-testid="snackbar-action"
+            disabled="@ActionDisabled"
+            @onclick="OnAction">
+        @ActionText
+    </button>
+    
+    <button type="button"
+            class="snackbar-dismiss"
+            data-testid="snackbar-dismiss"
+            aria-label="Melding sluiten"
+            @onclick="OnDismiss">
+        <span class="lucide-icon icon-x" aria-hidden="true"></span>
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Message { get; set; } = default!;
+    [Parameter, EditorRequired] public string ActionText { get; set; } = default!;
+    [Parameter] public bool ActionDisabled { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+}

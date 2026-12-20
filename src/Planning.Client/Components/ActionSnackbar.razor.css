@@ -1,0 +1,59 @@
+.action-snackbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "message dismiss"
+        "action  action";
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-radius: 0.75rem;
+    background: #302e2c;
+    color: white;
+    overflow-wrap: anywhere;
+}
+
+.action-snackbar [role="status"] {
+    grid-area: message;
+}
+
+.action-snackbar button {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.action-snackbar .snackbar-action {
+    grid-area: action;
+    justify-self: start;
+    color: #f3aaa2;
+    font-weight: 600;
+}
+
+.snackbar-dismiss {
+    grid-area: dismiss;
+}
+
+.action-snackbar button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.action-snackbar button:focus-visible {
+    outline: 2px solid #f3aaa2;
+    outline-offset: 2px;
+}
+
+@media (width > 36rem) {
+    .action-snackbar {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "message action dismiss";
+    }
+}
