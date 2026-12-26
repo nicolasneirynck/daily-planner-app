@@ -1,5 +1,9 @@
 namespace Planning.Shared.PlannedActivities;
 
+/// <summary>
+/// Requests restoration of a deleted step in a planned activity.
+/// The restored step receives a new ID.
+/// </summary>
 public class RestoreStepRequest
 {
     /// <summary>

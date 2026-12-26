@@ -10,7 +10,7 @@ using Shouldly;
 
 namespace Planning.Client.Tests.DayPlanning;
 
-public class PlannedActivityStepsShould : BunitContext
+public partial class PlannedActivityStepsShould : BunitContext
 {
     public PlannedActivityStepsShould()
     {
@@ -374,6 +374,7 @@ public class PlannedActivityStepsShould : BunitContext
             .Select(name => name.TextContent.Trim())
             .ShouldBe(["Gather notes", "Draft outline", "Present slides"]);
         countChanges.ShouldBeEmpty();
+        cut.FindAll(UndoButton).ShouldBeEmpty();
 
         // Act
         pendingDelete.SetResult(new ClientResult(HttpStatusCode.NoContent));
@@ -394,6 +395,8 @@ public class PlannedActivityStepsShould : BunitContext
                 .ShouldBe(["1", "2"]);
             cut.Find("[data-testid='step-count']").TextContent.ShouldContain("2 stappen");
             countChanges.ShouldBe([(101, 2)]);
+            cut.Find("[role='status']").TextContent.ShouldContain("Draft outline");
+            cut.Find(UndoButton).TextContent.Trim().ShouldBe("Ongedaan maken");
         });
     }
 
@@ -402,13 +405,17 @@ public class PlannedActivityStepsShould : BunitContext
     {
         // Arrange
         var client = RegisterClient();
+        var activity = ActivityWithGaps();
+        client.DeleteStepAsync(101, 13, Arg.Any<CancellationToken>())
+            .Returns(new ClientResult(HttpStatusCode.NoContent));
         client.DeleteStepAsync(101, 11, Arg.Any<CancellationToken>())
             .Returns(
                 Task.FromResult(new ClientResult(
                     HttpStatusCode.InternalServerError, "Delete failed.")),
                 Task.FromResult(new ClientResult(HttpStatusCode.NoContent)));
         var cut = Render<PlannedActivitySteps>(parameters => parameters
-            .Add(component => component.Activity, ActivityWithSteps()));
+            .Add(component => component.Activity, activity));
+        DeleteStepAtIndex(cut, 2);
 
         // Act
         var target = cut.FindAll("[data-testid='step-item']")[0];
@@ -422,6 +429,8 @@ public class PlannedActivityStepsShould : BunitContext
             cut.FindAll("[data-testid='step-name-text']")
                 .Select(name => name.TextContent.Trim())
                 .ShouldBe(["Gather notes", "Draft outline"]);
+            cut.Find("[role='status']").TextContent.ShouldContain("Present slides");
+            cut.Find(UndoButton).HasAttribute("disabled").ShouldBeFalse();
             var rows = cut.FindAll("[data-testid='step-item']");
             var error = rows[0].QuerySelector("[role='alert']").ShouldNotBeNull();
             error.TextContent.ShouldContain("Stap kon niet worden verwijderd.");

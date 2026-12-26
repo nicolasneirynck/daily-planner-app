@@ -1,14 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Text.Json;
 using Bit.BlazorUI;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Planning.Client.Http;
 using Planning.Shared.PlannedActivities;
 
 namespace Planning.Client.DayPlanning;
 
 /// <summary>
-/// Displays an activity's steps and saves additions, completion changes, reordering, and deletions.
+/// Displays an activity's steps and saves additions, completion changes, reordering, deletions and restorations.
 /// </summary>
 public partial class PlannedActivitySteps
 {
@@ -50,6 +52,10 @@ public partial class PlannedActivitySteps
     };
     private FailedStepCompletion? _failedCompletion;
     private FailedStepDeletion? _failedDeletion;
+    private RestoreStepRequest? _undo;
+    private RestoreState _restoreState;
+    private Dictionary<int, bool>? _completionsDuringReload;
+
     private StepNameModel _model = new();
     private EditContext _editContext = default!;
     private FieldIdentifier _nameField;
@@ -64,6 +70,25 @@ public partial class PlannedActivitySteps
     private string? _serverNameError;
     private string? _saveError;
     private string? _reorderError;
+
+    private enum RestoreState { Ready, Restoring, Rejected, Unconfirmed, Reloading, ReloadFailed }
+
+    private bool StructureChangePending => _isSaving || _isReordering || _deletingStepId is not null;
+
+    // An unconfirmed restore can be retried, but the list may be out of date.
+    private bool StructureBlocked =>
+        StructureChangePending ||
+        _restoreState == RestoreState.Restoring ||
+        _restoreState == RestoreState.Unconfirmed ||
+        _restoreState == RestoreState.Reloading ||
+        _restoreState == RestoreState.ReloadFailed;
+
+    private string UndoMessage => _restoreState switch
+    {
+        RestoreState.Restoring => $"Stap ‘{_undo?.Name}’ wordt hersteld. Je kunt ondertussen stappen afvinken.",
+        RestoreState.Unconfirmed => $"Herstel van ‘{_undo?.Name}’ is onzeker.",
+        _ => $"Stap ‘{_undo?.Name}’ verwijderd."
+    };
 
     /// <summary>
     /// Creates the edit context used for step-name validation.
@@ -89,6 +114,9 @@ public partial class PlannedActivitySteps
 
         _loadedActivity = Activity;
         _steps = Activity.Steps.OrderBy(step => step.SortOrder).ToList();
+        _undo = null;
+        _restoreState = RestoreState.Ready;
+        _completionsDuringReload = null;
         _savingStepIds.Clear();
         _failedCompletion = null;
         _failedDeletion = null;
@@ -128,7 +156,7 @@ public partial class PlannedActivitySteps
     /// </summary>
     private void OpenEditor()
     {
-        if (_isReordering)
+        if (StructureBlocked)
             return;
 
         _isEditing = true;
@@ -215,8 +243,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
-            _isReordering || _isSaving || _deletingStepId is not null ||
-            _savingStepIds.Count > 0 || !_steps.Contains(move.Item))
+            StructureBlocked || !_steps.Contains(move.Item))
             return false;
 
         _isReordering = true;
@@ -245,10 +272,7 @@ public partial class PlannedActivitySteps
                 // zorgen dat de SortOrder-waarde van elk object overeenkomt met zijn nieuwe plek in de lijst. BitSortable heeft eerder al de volgorden van de objecten in _steps aangepast bij het verslepen
                 // enkel bij saved == true -> Mislukt de opslag, dan geeft ConfirmStepMoveAsync false terug en zet BitSortable de lijst terug
                 if (saved)
-                {
-                    for (var index = 0; index < _steps.Count; index++)
-                        _steps[index].SortOrder = index + 1;
-                }
+                    UpdateSortOrders();
                 else
                     _reorderError = "Volgorde opslaan is niet gelukt. De vorige volgorde is hersteld.";
 
@@ -270,7 +294,6 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
-            _isReordering ||
             _deletingStepId == step.Id ||
             !_savingStepIds.Add(step.Id))
             return;
@@ -287,7 +310,13 @@ public partial class PlannedActivitySteps
 
             if (result.IsSuccess)
             {
-                step.IsCompleted = isCompleted;
+                // A reload may have replaced the row while the completion request was pending.
+                var current = _steps.SingleOrDefault(item => item.Id == step.Id);
+                if (current is not null)
+                    current.IsCompleted = isCompleted;
+
+                if (_completionsDuringReload is not null)
+                    _completionsDuringReload[step.Id] = isCompleted;
                 return;
             }
         }
@@ -320,8 +349,7 @@ public partial class PlannedActivitySteps
     {
         var activity = Activity;
         if (!ReferenceEquals(activity, _loadedActivity) ||
-            _isReordering ||
-            _deletingStepId is not null ||
+            StructureBlocked ||
             _savingStepIds.Contains(step.Id) ||
             !_steps.Contains(step))
             return;
@@ -354,15 +382,22 @@ public partial class PlannedActivitySteps
 
         if (deleted)
         {
+            _restoreState = RestoreState.Ready;
+            // Stored sort orders can have gaps after previous deletions.
+            _undo = new RestoreStepRequest
+            {
+                OperationId = Guid.NewGuid(),
+                Name = step.Name,
+                IsCompleted = step.IsCompleted,
+                TargetPosition = _steps.IndexOf(step) + 1
+            };
+            
             _steps.Remove(step);
 
             if (_failedCompletion?.StepId == step.Id)
                 _failedCompletion = null;
 
-            if (_isEditing)
-                _focusNameAfterRender = true;
-            else
-                _focusAddAfterRender = true;
+            FocusStepEditorOrAddButton();
 
             await OnStepCountChanged.InvokeAsync((activity.Id, _steps.Count));
             return;
@@ -372,12 +407,153 @@ public partial class PlannedActivitySteps
         _failedDeletion = new FailedStepDeletion(step.Id, step.Name);
     }
 
+    private void UpdateSortOrders()
+    {
+        for (var index = 0; index < _steps.Count; index++)
+            _steps[index].SortOrder = index + 1;
+    }
+
+    private void FocusStepEditorOrAddButton()
+    {
+        if (_isEditing)
+            _focusNameAfterRender = true;
+        else
+            _focusAddAfterRender = true;
+    }
+
+    private async Task DismissUndoAsync()
+    {
+        if (_undo is null || _restoreState == RestoreState.Restoring)
+            return;
+
+        _undo = null;
+        
+        if (_restoreState == RestoreState.Unconfirmed)
+        {
+            await ReloadStepsAsync();
+            return;
+        }
+
+        _restoreState = RestoreState.Ready;
+        
+        if (!StructureChangePending)
+            FocusStepEditorOrAddButton();
+    }
+
+    private async Task RestoreStepAsync()
+    {
+        var request = _undo;
+        if (request is null || StructureChangePending || _restoreState == RestoreState.Restoring)
+            return;
+
+        // A previous attempt may already have succeeded despite a lost response.
+        var wasUnconfirmed = _restoreState == RestoreState.Unconfirmed;
+        
+        _restoreState = RestoreState.Restoring;
+        ClientResult<PlannedActivityStepDto> result;
+        
+        try
+        {
+            result = await DayPlanningClient.RestoreStepAsync(Activity.Id, request);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+                                   or InvalidOperationException or OperationCanceledException)
+        {
+            if (request == _undo)
+            {
+                Log.Warning(ex, "Could not confirm step restoration in activity {ActivityId}", Activity.Id);
+                _restoreState = RestoreState.Unconfirmed;
+            }
+            return;
+        }
+
+        if (request != _undo)
+            return;
+
+        if (result.StatusCode == HttpStatusCode.OK)
+        {
+            // The returned step may have moved since the original request.
+            _undo = null;
+            await ReloadStepsAsync();
+            return;
+        }
+
+        if (result.StatusCode == HttpStatusCode.Created && result.Value is not null)
+        {
+            _steps.Insert(request.TargetPosition - 1, result.Value);
+            UpdateSortOrders();
+            _undo = null;
+            _restoreState = RestoreState.Ready;
+            FocusStepEditorOrAddButton();
+            await OnStepCountChanged.InvokeAsync((Activity.Id, _steps.Count));
+            return;
+        }
+
+        // A rejected retry cannot rule out a previously committed request.
+        _restoreState = !wasUnconfirmed && result.StatusCode is >= HttpStatusCode.BadRequest
+            and < HttpStatusCode.InternalServerError and not HttpStatusCode.RequestTimeout
+            ? RestoreState.Rejected
+            : RestoreState.Unconfirmed;
+    }
+
+    private async Task ReloadStepsAsync()
+    {
+        if (_restoreState == RestoreState.Reloading)
+            return;
+
+        var activity = Activity;
+        _restoreState = RestoreState.Reloading;
+        _completionsDuringReload = [];
+        StateHasChanged();
+
+        try
+        {
+            var result = await DayPlanningClient.GetActivityAsync(activity.Id);
+            if (!ReferenceEquals(activity, _loadedActivity))
+                return;
+
+            if (!result.IsSuccess || result.Value?.Id != activity.Id)
+            {
+                _restoreState = RestoreState.ReloadFailed;
+                return;
+            }
+
+            _steps = result.Value.Steps.OrderBy(step => step.SortOrder).ToList();
+            // Preserve saves confirmed after the server may have read the list.
+            foreach (var step in _steps)
+            {
+                if (_completionsDuringReload.TryGetValue(step.Id, out var completed))
+                    step.IsCompleted = completed;
+            }
+
+            _restoreState = RestoreState.Ready;
+            FocusStepEditorOrAddButton();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+                                   or InvalidOperationException or OperationCanceledException)
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+            {
+                Log.Warning(ex, "Could not reload steps for activity {ActivityId}", activity.Id);
+                _restoreState = RestoreState.ReloadFailed;
+            }
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(activity, _loadedActivity))
+                _completionsDuringReload = null;
+        }
+
+        await OnStepCountChanged.InvokeAsync((activity.Id, _steps.Count));
+    }
+
     /// <summary>
     /// Adds a step and ignores a late API response if another activity has been opened.
     /// </summary>
     private async Task SaveStepAsync()
     {
-        if (_isSaving || _isReordering)
+        if (StructureBlocked)
             return;
 
         _isSaving = true;

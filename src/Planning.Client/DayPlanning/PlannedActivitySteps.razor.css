@@ -421,9 +421,11 @@ forwards: behoud na afloop de eindwaarde.
     color: white;
 }
 
+.step-add-button:disabled,
+.step-action-error button:disabled,
 .step-plan-form-actions button:disabled {
     opacity: 0.65;
-    cursor: wait;
+    cursor: not-allowed;
 }
 
 .step-add-button:focus-visible,

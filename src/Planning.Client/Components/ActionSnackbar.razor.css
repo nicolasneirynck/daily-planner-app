@@ -32,9 +32,29 @@
 
 .action-snackbar .snackbar-action {
     grid-area: action;
+    grid-auto-flow: column;
+    gap: 0.5rem;
     justify-self: start;
     color: #f3aaa2;
     font-weight: 600;
+}
+
+.snackbar-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .snackbar-spinner {
+        animation: snackbar-spin 0.8s linear infinite; /* naam van animatie - duur van volledige rotatie - draaisnelheid blijft constant - herhalen zolang actief*/
+    }
+}
+
+@keyframes snackbar-spin {
+    to { transform: rotate(360deg); } /* to staat voor eindpunt van de animatie*/
 }
 
 .snackbar-dismiss {

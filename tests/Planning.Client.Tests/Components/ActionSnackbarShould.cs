@@ -80,5 +80,15 @@ public class ActionSnackbarShould : BunitContext
 
         // Assert
         cut.Find("[data-testid='snackbar-action']").HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("[data-testid='snackbar-dismiss']").HasAttribute("disabled").ShouldBeFalse();
+
+        // Act: a pending action also prevents dismissal.
+        cut.Render(parameters => parameters
+            .Add(component => component.ActionDisabled, false)
+            .Add(component => component.IsBusy, true));
+
+        // Assert
+        cut.Find("[data-testid='snackbar-action']").HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("[data-testid='snackbar-dismiss']").HasAttribute("disabled").ShouldBeTrue();
     }
 }
