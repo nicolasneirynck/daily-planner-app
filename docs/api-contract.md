@@ -19,6 +19,28 @@ Successful API requests return either a JSON response body or an empty response,
 | `PUT /api/day-planning/activities/{activityId}` | 204 | Empty | — |
 | `PUT /api/day-planning/activities/{activityId}/completion` | 204 | Empty | — |
 | `DELETE /api/day-planning/activities/{plannedActivityId}` | 204 | Empty | — |
+| `POST /api/day-planning/activities/{activityId}/steps/restore` (first successful submission) | 201 | `PlannedActivityStepDto` | `Location` |
+| `POST /api/day-planning/activities/{activityId}/steps/restore` (replay) | 200 | Current `PlannedActivityStepDto` | — |
+
+#### Restoring a deleted step
+
+The client generates a new non-empty UUID (`operationId`) for each distinct restoration.
+It sends this ID together with the original `name`, `isCompleted` and `targetPosition`.
+The position is one-based in the visible ordered list. Gaps in stored sort orders do not count.
+
+If the outcome is uncertain, retry with the same ID and request details. Within one activity,
+the same ID always identifies the same operation. After a successful restore, a valid replay
+returns the current step without reapplying the supplied values, even if those values differ.
+Concurrent submissions with that ID create at most one step. The first successful submission
+returns its new ID and a `Location` header. A replay returns no `Location` header.
+
+A missing or empty operation ID yields `400 Bad Request`. If the restored step has since been
+deleted, a replay returns `404 Not Found` and leaves it deleted. The operation record remains
+until the activity is deleted.
+
+When introducing offline synchronization, revisit how clients retain operation IDs across
+retries, how the server should handle reuse with different data, and how long records must
+remain available for delayed requests.
 
 ### Identity & Roles
 

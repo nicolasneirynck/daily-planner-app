@@ -11,6 +11,7 @@ public class RestoreStep(IPlannedActivityService plannedActivityService)
         Post("/api/day-planning/activities/{activityId}/steps/restore");
 
         Description(b => b.ClearDefaultProduces(200)
+            .Produces<PlannedActivityStepDto>(200)
             .Produces<PlannedActivityStepDto>(201));
 
         Summary(s => s.ResponseHeaders.Add(new ResponseHeader(201, "Location")
@@ -24,7 +25,7 @@ public class RestoreStep(IPlannedActivityService plannedActivityService)
     {
         var activityId = Route<int>("activityId");
         var result = await plannedActivityService.RestoreStepAsync(activityId, request, ct);
-        if (result.Status != ResultStatus.Ok)
+        if (result.Status != ResultStatus.Created)
             return result;
 
         return Result.Created(result.Value,

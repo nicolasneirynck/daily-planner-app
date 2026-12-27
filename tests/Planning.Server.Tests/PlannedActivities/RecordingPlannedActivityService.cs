@@ -15,6 +15,7 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
     public int? RestoredStepActivityId { get; private set; }
     public RestoreStepRequest? RestoredStep { get; private set; }
     public int RestoreStepCallCount { get; private set; }
+    public Result<PlannedActivityStepDto>? RestoreStepResult { get; set; }
 
     public CreatePlannedActivityRequest? CreatedActivity { get; private set; }
     public Func<CreatePlannedActivityRequest, Result<PlannedActivityDto>>? CreateActivityOverride { get; set; }
@@ -82,7 +83,7 @@ public sealed class RecordingPlannedActivityService : IPlannedActivityService
         RestoredStep = request;
         RestoreStepCallCount++;
 
-        return Task.FromResult(Result.Success(new PlannedActivityStepDto
+        return Task.FromResult(RestoreStepResult ?? Result.Created(new PlannedActivityStepDto
         {
             Id = 7,
             Name = request.Name,

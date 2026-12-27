@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Sections
 @using Planning.Shared.PlannedActivities
 
 <div class="activity-details-body">
@@ -35,11 +36,16 @@
             </section>
         }
     </div>
-
-    <PlannedActivitySteps Activity="Activity" OnStepCountChanged="OnStepCountChanged" />
+    @* section identificatie doorgeven *@
+    <PlannedActivitySteps Activity="Activity" OnStepCountChanged="OnStepCountChanged"
+                          SnackbarSection="_snackbarSection" />
 </div>
 
 <footer class="activity-details-actions">
+    <div class="activity-details-snackbar">
+        @* SectionOutlet bepaalt waar de inhoud verschijnt van de section *@
+        <SectionOutlet SectionId="_snackbarSection"/>
+    </div>
     @if (CompletionError)
     {
         <p role="alert">Status wijzigen is niet gelukt. Probeer het opnieuw.</p>
@@ -65,6 +71,10 @@
 </footer>
 
 @code {
+    // Dit object fungeert als unieke identificatie voor de section van deze instantie van de detailweergave.
+    // Die identificatie wordt doorgegeven aan de onderliggende component PlannedActivitySteps
+    private readonly object _snackbarSection = new();
+
     [Parameter, EditorRequired]
     public PlannedActivityDetailsDto Activity { get; set; } = default!;
 

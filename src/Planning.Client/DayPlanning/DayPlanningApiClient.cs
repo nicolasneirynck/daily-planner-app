@@ -76,6 +76,18 @@ public class DayPlanningApiClient(HttpClient httpClient) : IDayPlanningClient
     }
 
     /// <inheritdoc />
+    async Task<ClientResult<PlannedActivityStepDto>> IDayPlanningClient.RestoreStepAsync(
+        int activityId,
+        RestoreStepRequest request,
+        CancellationToken ctx)
+    {
+        using var response = await httpClient.PostAsJsonAsync(
+            $"/api/day-planning/activities/{activityId}/steps/restore", request, ctx);
+
+        return await ApiResponseReader.ReadAsync<PlannedActivityStepDto>(response, ctx);
+    }
+
+    /// <inheritdoc />
     async Task<ClientResult> IDayPlanningClient.CreateActivityAsync(
         CreatePlannedActivityRequest request, CancellationToken ctx)
     {

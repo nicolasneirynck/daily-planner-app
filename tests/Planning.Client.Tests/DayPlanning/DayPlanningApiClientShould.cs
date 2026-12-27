@@ -145,6 +145,67 @@ public class DayPlanningApiClientShould
         result.Value.SortOrder.ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Created)]
+    [InlineData(HttpStatusCode.OK)]
+    public async Task RestoreStepThroughClientInterface(HttpStatusCode statusCode)
+    {
+        // Arrange
+        var operationId = Guid.NewGuid();
+        HttpRequestMessage? sentRequest = null;
+        using var httpClient = new HttpClient(new StubHandler(request =>
+        {
+            sentRequest = request;
+            return new HttpResponseMessage(statusCode)
+            {
+                Content = new StringContent(
+                    """
+                    {
+                      "id": 18,
+                      "name": "Draft outline",
+                      "isCompleted": true,
+                      "sortOrder": 2
+                    }
+                    """,
+                    Encoding.UTF8,
+                    "application/json")
+            };
+        }))
+        {
+            BaseAddress = new Uri("https://example.test")
+        };
+        IDayPlanningClient apiClient = new DayPlanningApiClient(httpClient);
+
+        // Act
+        var result = await apiClient.RestoreStepAsync(42, new RestoreStepRequest
+        {
+            OperationId = operationId,
+            Name = "Draft outline",
+            IsCompleted = true,
+            TargetPosition = 2
+        });
+
+        // Assert
+        sentRequest.ShouldNotBeNull();
+        sentRequest.Method.ShouldBe(HttpMethod.Post);
+        sentRequest.RequestUri!.AbsolutePath
+            .ShouldBe("/api/day-planning/activities/42/steps/restore");
+        var body = await sentRequest.Content!.ReadFromJsonAsync<RestoreStepRequest>();
+        body.ShouldNotBeNull();
+        body.OperationId.ShouldBe(operationId);
+        body.Name.ShouldBe("Draft outline");
+        body.IsCompleted.ShouldBeTrue();
+        body.TargetPosition.ShouldBe(2);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.StatusCode.ShouldBe(statusCode);
+        result.Value.ShouldNotBeNull();
+        result.Value.Id.ShouldBe(18);
+        result.Value.Name.ShouldBe("Draft outline");
+        result.Value.IsCompleted.ShouldBeTrue();
+        result.Value.SortOrder.ShouldBe(2);
+    }
+
     [Fact]
     public async Task UpdateActivityThroughClientInterface()
     {

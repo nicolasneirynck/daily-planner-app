@@ -1,7 +1,7 @@
 .activity-details-page {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    height: 100dvh;
     background: var(--background);
     color: #192231;
 }

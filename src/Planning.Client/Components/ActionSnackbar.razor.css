@@ -1,0 +1,102 @@
+.action-snackbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "message dismiss"
+        "action  action";
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-radius: 0.75rem;
+    background: #302e2c;
+    color: white;
+    overflow-wrap: anywhere;
+}
+
+.snackbar-message {
+    grid-area: message;
+    min-width: 0;
+}
+
+.snackbar-message [role="status"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-height: 1.4;
+    max-height: 3lh;
+    overflow: clip;
+}
+
+.snackbar-message [role="status"].expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: 5lh;
+    max-height: max(5lh, round(down, 25dvh, 1lh));
+    overflow-y: auto;
+}
+
+.action-snackbar .snackbar-expand {
+    padding-inline: 0;
+    text-decoration: underline;
+}
+
+.action-snackbar button {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.action-snackbar .snackbar-action {
+    grid-area: action;
+    grid-auto-flow: column;
+    gap: 0.5rem;
+    justify-self: start;
+    color: #f3aaa2;
+    font-weight: 600;
+}
+
+.snackbar-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .snackbar-spinner {
+        animation: snackbar-spin 0.8s linear infinite; /* naam van animatie - duur van volledige rotatie - draaisnelheid blijft constant - herhalen zolang actief*/
+    }
+}
+
+@keyframes snackbar-spin {
+    to { transform: rotate(360deg); } /* to staat voor eindpunt van de animatie*/
+}
+
+.snackbar-dismiss {
+    grid-area: dismiss;
+}
+
+.action-snackbar button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.action-snackbar button:focus-visible {
+    outline: 2px solid #f3aaa2;
+    outline-offset: 2px;
+}
+
+@container (width > 36rem) {
+    .action-snackbar {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "message action dismiss";
+    }
+}

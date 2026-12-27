@@ -429,6 +429,41 @@ namespace Planning.Persistence.Migrations
                     b.ToTable("TimeBlock", (string)null);
                 });
 
+            modelBuilder.Entity("Planning.Persistence.PlannedActivities.StepRestoreOperation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PlannedActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RestoredStepId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlannedActivityId", "OperationId")
+                        .IsUnique();
+
+                    b.ToTable("StepRestoreOperation", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -525,6 +560,15 @@ namespace Planning.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Planning.Persistence.PlannedActivities.StepRestoreOperation", b =>
+                {
+                    b.HasOne("Planning.Domain.PlannedActivities.PlannedActivity", null)
+                        .WithMany()
+                        .HasForeignKey("PlannedActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

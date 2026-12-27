@@ -51,6 +51,17 @@ public interface IDayPlanningClient
         int activityId, int stepId, CancellationToken ctx = default);
 
     /// <summary>
+    /// Restores a deleted step at its one-based position and returns the saved step with its new ID.
+    /// </summary>
+    /// <param name="activityId">The planned activity that receives the restored step.</param>
+    /// <param name="request">The original name, completion state and visible position in the ordered list.</param>
+    /// <param name="ctx">Cancels the HTTP request.</param>
+    Task<ClientResult<PlannedActivityStepDto>> RestoreStepAsync(
+        int activityId,
+        RestoreStepRequest request,
+        CancellationToken ctx = default);
+
+    /// <summary>
     /// Creates a planned activity from the supplied details.
     /// </summary>
     /// <param name="request">The activity details to save.</param>

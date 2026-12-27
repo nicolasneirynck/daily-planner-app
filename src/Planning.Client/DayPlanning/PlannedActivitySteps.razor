@@ -1,5 +1,7 @@
 @using Planning.Shared.PlannedActivities
 @using Bit.BlazorUI
+@using Planning.Client.Components
+@using Microsoft.AspNetCore.Components.Sections
 
 <section class="step-plan" aria-labelledby="step-plan-title">
     <header class="step-plan-header">
@@ -27,6 +29,7 @@
                     class="step-add-button step-add-button-filled"
                     data-testid="add-step-button"
                     @ref="_addButton"
+                    disabled="@StructureBlocked"
                     @onclick="OpenEditor">
                 <span aria-hidden="true">＋</span>
                 Stap toevoegen
@@ -35,6 +38,13 @@
     }
     else if (_steps.Count > 0)
     {
+        @if (_reorderError is not null)
+        {
+            <p class="step-action-error" data-testid="step-reorder-error" role="alert">
+                @_reorderError
+            </p>
+        }
+
         <BitSortable TItem="PlannedActivityStepDto"
                      @key="Activity"
                      Items="_steps"
@@ -51,7 +61,7 @@
                      Put="false"
                      Classes="_sortableClasses"
                      Strings="_sortableStrings"
-                     Disabled="@(_isSaving || _deletingStepId is not null || _savingStepIds.Count > 0)"
+                     Disabled="@StructureBlocked"
                      ConfirmDrop="ConfirmStepMoveAsync">
             <ItemTemplate Context="step">
                 <div data-testid="step-item">
@@ -74,7 +84,7 @@
                                 <input type="checkbox"
                                        class="step-completion-checkbox"
                                        data-testid="step-completion-checkbox"
-                                       disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                       disabled="@(_savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
                                        @bind:get="step.IsCompleted"
                                        @bind:set="isCompleted => SaveStepCompletionAsync(step, isCompleted)" />
                                 <span class="lucide-icon icon-check step-completion-check"
@@ -94,7 +104,7 @@
                                 data-testid="step-options-button"
                                 aria-label="@($"Opties voor stap {step.Name}")"
                                 popovertarget="@StepPopoverId(step.Id)"
-                                disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)">
+                                disabled="@(StructureBlocked || _savingStepIds.Contains(step.Id))">
                             <span aria-hidden="true">⋮</span>
                         </button>
                         <div id="@StepPopoverId(step.Id)" class="step-options-popover" popover="auto">
@@ -103,12 +113,34 @@
                                     aria-label="@($"Verwijder stap {step.Name}")"
                                     popovertarget="@StepPopoverId(step.Id)"
                                     popovertargetaction="hide"
-                                    disabled="@(_isReordering || _savingStepIds.Contains(step.Id) || _deletingStepId == step.Id)"
+                                    disabled="@(StructureBlocked || _savingStepIds.Contains(step.Id))"
                                     @onclick="() => DeleteStepAsync(step)">
                                 Verwijderen
                             </button>
                         </div>
                     </div>
+
+                    @if (_failedCompletion?.StepId == step.Id)
+                    {
+                        <div class="step-action-error" role="alert">
+                            <span>Stap kon niet worden opgeslagen.</span>
+                            <button type="button"
+                                    data-testid="retry-step-completion-button"
+                                    aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
+                                    @onclick="RetryStepCompletionAsync">Opnieuw</button>
+                        </div>
+                    }
+                    else if (_failedDeletion?.StepId == step.Id)
+                    {
+                        <div class="step-action-error" role="alert">
+                            <span>Stap kon niet worden verwijderd.</span>
+                            <button type="button"
+                                    data-testid="retry-step-deletion-button"
+                                    disabled="@(StructureBlocked || _savingStepIds.Contains(step.Id))"
+                                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
+                                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
+                        </div>
+                    }
                 </div>
             </ItemTemplate>
         </BitSortable>
@@ -165,7 +197,7 @@
                 <button type="button" class="step-cancel-button" disabled="@(_isSaving || _isReordering)" @onclick="CloseEditor">
                     Annuleren
                 </button>
-                <button type="submit" class="step-save-button" data-testid="save-step-button" disabled="@(_isSaving || _isReordering)">
+                <button type="submit" class="step-save-button" data-testid="save-step-button" disabled="@StructureBlocked">
                     @(_isSaving ? "Opslaan..." : "Stap toevoegen")
                 </button>
             </div>
@@ -177,44 +209,61 @@
                 class="step-add-button"
                 data-testid="add-step-button"
                 @ref="_addButton"
-                disabled="@_isReordering"
+                disabled="@StructureBlocked"
                 @onclick="OpenEditor">
             <span aria-hidden="true">＋</span>
             Stap toevoegen
         </button>
     }
 
-    @if (_reorderError is not null)
+    @if (_restoreState == RestoreState.Reloading)
     {
-        <div class="step-action-snackbar" data-testid="step-reorder-error" role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>@_reorderError</span>
+        <p role="status">Stappenplan bijwerken…</p>
+    }
+    else if (_restoreState == RestoreState.ReloadFailed)
+    {
+        <div class="step-action-error" role="alert">
+            <span>Het stappenplan kon niet worden bijgewerkt. Controleer je internetverbinding.</span>
+            <button type="button" data-testid="reload-steps-button" @onclick="ReloadStepsAsync">
+                Opnieuw laden
+            </button>
         </div>
     }
-    else if (_failedCompletion is not null)
+
+    @if (_undo is not null)
     {
-        <div class="step-action-snackbar"
-             data-testid="step-completion-snackbar"
-             role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>Stap kon niet worden opgeslagen.</span>
-            <button type="button"
-                    data-testid="retry-step-completion-button"
-                    aria-label="@($"Opnieuw opslaan: {_failedCompletion.StepName}")"
-                    @onclick="RetryStepCompletionAsync">Opnieuw</button>
-        </div>
+        @if (_restoreState == RestoreState.Rejected)
+        {
+            <p class="step-action-error" role="alert">Stap kon niet worden hersteld. Probeer het opnieuw.</p>
+        }
+        else if (_restoreState == RestoreState.Unconfirmed)
+        {
+            <p class="step-action-error" role="alert">
+                Het herstel kon niet worden bevestigd. Probeer het opnieuw of sluit de melding om de lijst bij te werken.
+            </p>
+        }
+
+        @* SectionContent Bepaalt welke inhoud verschijnt. SectionOutlet waar (bv PlannedActivityDetails) *@
+        <SectionContent SectionId="@(SnackbarSection ?? this)">
+            @* key -> _undo.OperationId = Hiermee krijgt een nieuwe hersteloperatie een nieuwe componentidentiteit. Dat is relevant omdat de snackbar ondertussen zelf ook toestand bijhoudt, zoals het al dan niet uitgeklapt zijn. *@
+            <ActionSnackbar @key="_undo.OperationId"
+                            Message="@UndoMessage"
+                            ActionText="@(_restoreState == RestoreState.Restoring ? "Herstellen…" : "Ongedaan maken")"
+                            ActionDisabled="@StructureChangePending"
+                            IsBusy="@(_restoreState == RestoreState.Restoring)"
+                            OnAction="RestoreStepAsync"
+                            OnDismiss="DismissUndoAsync"/>
+        </SectionContent>
     }
-    else if (_failedDeletion is not null)
+
+    @* Fallbackmechanisme. Hierdoor kan PlannedActivitySteps ook zelfstandig functioneren wanneer er geen parent is die een section aanbiedt. *@
+    @if (SnackbarSection is null)
     {
-        <div class="step-action-snackbar"
-             data-testid="step-deletion-snackbar"
-             role="alert">
-            <span class="step-action-snackbar-icon" aria-hidden="true">!</span>
-            <span>Stap kon niet worden verwijderd.</span>
-            <button type="button"
-                    data-testid="retry-step-deletion-button"
-                    aria-label="@($"Opnieuw verwijderen: {_failedDeletion.StepName}")"
-                    @onclick="RetryStepDeletionAsync">Opnieuw</button>
-        </div>
+        <SectionOutlet SectionId="this" />
     }
 </section>
+
+@code {
+    /// <summary>Optional outlet in the activity footer. Standalone plans show feedback locally.</summary>
+    [Parameter] public object? SnackbarSection { get; set; }
+}
