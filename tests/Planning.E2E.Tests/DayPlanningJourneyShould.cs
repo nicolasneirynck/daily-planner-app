@@ -462,6 +462,80 @@ public class DayPlanningJourneyShould(E2ETestEnvironment environment)
     }
 
     [Fact]
+    public async Task RestoreOnlyTheLastDeletedStepAtItsVisiblePositionAfterReopeningActivity()
+    {
+        // Arrange
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var activityName = $"Morning walk {Guid.NewGuid():N}";
+        const string first = "Check the weather";
+        const string deleted = "Pack a snack";
+        const string completed = "Fill water bottle";
+        const string last = "Put on walking shoes";
+        await DayPlanningTestData.SeedMorningActivityAsync(
+            environment, activityName, today, first, deleted, completed, last);
+
+        await Page.SetViewportSizeAsync(390, 844);
+        await LogInToDayPlanningAsync();
+
+        var morning = Page.GetByRole(AriaRole.Region, new() { Name = "Ochtend" });
+        var activity = morning.GetByTestId("planned-activity-row")
+            .Filter(new() { HasText = activityName });
+        var openActivity = activity.GetByTestId("mobile-activity-open-link");
+        await openActivity.ClickAsync();
+
+        var stepPlan = Page.GetByRole(AriaRole.Region, new() { Name = "Stappenplan" });
+        var names = stepPlan.GetByTestId("step-name-text");
+        var checkboxes = stepPlan.GetByTestId("step-completion-checkbox");
+        var message = Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Verwijderde stap" });
+        var undo = Page.GetByRole(AriaRole.Button, new() { Name = "Ongedaan maken" });
+        await Expect(names).ToHaveTextAsync(new[] { first, deleted, completed, last });
+        await Page.RunAndWaitForResponseAsync(
+            () => checkboxes.Nth(2).ClickAsync(),
+            response => response.Request.Method == "PUT"
+                        && response.Url.Contains("/steps/")
+                        && response.Url.EndsWith("/completion")
+                        && response.Status == 204);
+        await Expect(checkboxes.Nth(2)).ToBeCheckedAsync();
+
+        // Act: the first deletion leaves the completed step at visible position 2 with SortOrder 3.
+        await DeleteStepAsync(deleted);
+        await Expect(names).ToHaveTextAsync(new[] { first, completed, last });
+        await Expect(message).ToHaveTextAsync($"Verwijderde stap ‘{deleted}’.");
+        await Expect(undo).ToBeVisibleAsync();
+
+        await DeleteStepAsync(completed);
+        await Expect(names).ToHaveTextAsync(new[] { first, last });
+        await Expect(message).ToHaveTextAsync($"Verwijderde stap ‘{completed}’.");
+        await undo.ClickAsync();
+
+        // Assert: only the latest deletion is undone, both immediately and after a fresh load.
+        await ExpectRestoredPlanAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Terug naar dagplanning" })
+            .ClickAsync();
+        await Page.ReloadAsync();
+        await openActivity.ClickAsync();
+        await ExpectRestoredPlanAsync();
+
+        async Task DeleteStepAsync(string name)
+        {
+            await stepPlan.GetByRole(AriaRole.Button, new() { Name = $"Opties voor stap {name}" })
+                .ClickAsync();
+            await stepPlan.GetByRole(AriaRole.Button, new() { Name = $"Verwijder stap {name}" })
+                .ClickAsync();
+        }
+
+        async Task ExpectRestoredPlanAsync()
+        {
+            await Expect(names).ToHaveTextAsync(new[] { first, completed, last });
+            await Expect(stepPlan.GetByTestId("step-count")).ToHaveTextAsync("3 stappen");
+            await Expect(checkboxes.Nth(0)).Not.ToBeCheckedAsync();
+            await Expect(checkboxes.Nth(1)).ToBeCheckedAsync();
+            await Expect(checkboxes.Nth(2)).Not.ToBeCheckedAsync();
+            await Expect(Page.GetByTestId("snackbar-action")).ToHaveCountAsync(0);
+        }
+    }
+
+    [Fact]
     public async Task KeepEditedActivityInDesktopDetailsAfterReload()
     {
         // Arrange
