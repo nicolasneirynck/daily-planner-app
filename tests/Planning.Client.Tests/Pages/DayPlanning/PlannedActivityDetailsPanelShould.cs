@@ -154,7 +154,39 @@ public class PlannedActivityDetailsPanelShould : BunitContext
         });
     }
 
-    private IDayPlanningClient RegisterServiceWithActivity(bool isCompleted)
+    [Fact]
+    public void UpdateDayPlanningStepCountAfterUndo()
+    {
+        // Arrange
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.configure", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true).SetVoidResult();
+        var module = JSInterop.SetupModule("./js/actionSnackbar.js");
+        module.SetupVoid("observe", _ => true).SetVoidResult();
+        module.SetupVoid("disconnect", _ => true).SetVoidResult();
+        var client = RegisterServiceWithActivity(false,
+            new PlannedActivityStepDto { Id = 11, Name = "Gather notes", SortOrder = 1 },
+            new PlannedActivityStepDto { Id = 12, Name = "Draft outline", SortOrder = 2 });
+        client.DeleteStepAsync(101, 11, Arg.Any<CancellationToken>())
+            .Returns(new ClientResult(HttpStatusCode.NoContent));
+        client.RestoreStepAsync(101, Arg.Any<RestoreStepRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ClientResult<PlannedActivityStepDto>(HttpStatusCode.Created,
+                new PlannedActivityStepDto { Id = 18, Name = "Gather notes", SortOrder = 1 }));
+        var cut = Render<DayPlanning>();
+        const string counter = "[data-testid='day-planning-step-plan-toggle']";
+        cut.Find("[data-testid='activity-open-button']").Click();
+        cut.Find(counter).TextContent.ShouldContain("2 stappen");
+
+        // Act
+        cut.FindAll("[data-testid='delete-step-button']")[0].Click();
+        cut.Find(counter).TextContent.ShouldContain("1 stap");
+        cut.Find("footer [data-testid='snackbar-action']").Click();
+
+        // Assert
+        cut.Find(counter).TextContent.ShouldContain("2 stappen");
+    }
+
+    private IDayPlanningClient RegisterServiceWithActivity(bool isCompleted, params PlannedActivityStepDto[] steps)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var morning = Block(1, "Morning", 6, 9);
@@ -164,6 +196,7 @@ public class PlannedActivityDetailsPanelShould : BunitContext
             {
                 Id = 101,
                 Name = "Morning walk",
+                StepCount = steps.Length,
                 IsCompleted = isCompleted
             }
         ];
@@ -176,6 +209,7 @@ public class PlannedActivityDetailsPanelShould : BunitContext
             TimeBlockName = "Morning",
             StartTime = new TimeOnly(6, 0),
             EndTime = new TimeOnly(9, 0),
+            Steps = steps,
             IsCompleted = isCompleted
         };
 

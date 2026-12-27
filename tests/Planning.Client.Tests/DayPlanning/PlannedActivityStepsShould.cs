@@ -14,6 +14,9 @@ public partial class PlannedActivityStepsShould : BunitContext
 {
     public PlannedActivityStepsShould()
     {
+        var module = JSInterop.SetupModule("./js/actionSnackbar.js");
+        module.SetupVoid("observe", _ => true).SetVoidResult();
+        module.SetupVoid("disconnect", _ => true).SetVoidResult();
         JSInterop.SetupVoid("BitBlazorUI.Sortable.register", _ => true).SetVoidResult();
         JSInterop.SetupVoid("BitBlazorUI.Sortable.configure", _ => true).SetVoidResult();
         JSInterop.SetupVoid("BitBlazorUI.Sortable.unregister", _ => true).SetVoidResult();

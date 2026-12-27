@@ -1,6 +1,7 @@
 @using Planning.Shared.PlannedActivities
 @using Bit.BlazorUI
 @using Planning.Client.Components
+@using Microsoft.AspNetCore.Components.Sections
 
 <section class="step-plan" aria-labelledby="step-plan-title">
     <header class="step-plan-header">
@@ -242,11 +243,27 @@
             </p>
         }
 
-        <ActionSnackbar Message="@UndoMessage"
-                        ActionText="@(_restoreState == RestoreState.Restoring ? "Herstellen…" : "Ongedaan maken")"
-                        ActionDisabled="@StructureChangePending"
-                        IsBusy="@(_restoreState == RestoreState.Restoring)"
-                        OnAction="RestoreStepAsync"
-                        OnDismiss="DismissUndoAsync" />
+        @* SectionContent Bepaalt welke inhoud verschijnt. SectionOutlet waar (bv PlannedActivityDetails) *@
+        <SectionContent SectionId="@(SnackbarSection ?? this)">
+            @* key -> _undo.OperationId = Hiermee krijgt een nieuwe hersteloperatie een nieuwe componentidentiteit. Dat is relevant omdat de snackbar ondertussen zelf ook toestand bijhoudt, zoals het al dan niet uitgeklapt zijn. *@
+            <ActionSnackbar @key="_undo.OperationId"
+                            Message="@UndoMessage"
+                            ActionText="@(_restoreState == RestoreState.Restoring ? "Herstellen…" : "Ongedaan maken")"
+                            ActionDisabled="@StructureChangePending"
+                            IsBusy="@(_restoreState == RestoreState.Restoring)"
+                            OnAction="RestoreStepAsync"
+                            OnDismiss="DismissUndoAsync"/>
+        </SectionContent>
+    }
+
+    @* Fallbackmechanisme. Hierdoor kan PlannedActivitySteps ook zelfstandig functioneren wanneer er geen parent is die een section aanbiedt. *@
+    @if (SnackbarSection is null)
+    {
+        <SectionOutlet SectionId="this" />
     }
 </section>
+
+@code {
+    /// <summary>Optional outlet in the activity footer. Standalone plans show feedback locally.</summary>
+    [Parameter] public object? SnackbarSection { get; set; }
+}

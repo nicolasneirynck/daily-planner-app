@@ -5,6 +5,15 @@ namespace Planning.Client.Tests.Components;
 
 public class ActionSnackbarShould : BunitContext
 {
+    private const string ExpandButton = "button[aria-expanded]";
+
+    public ActionSnackbarShould()
+    {
+        var module = JSInterop.SetupModule("./js/actionSnackbar.js");
+        module.SetupVoid("observe", _ => true).SetVoidResult();
+        module.SetupVoid("disconnect", _ => true).SetVoidResult();
+    }
+
     [Fact]
     public void ShowMessageAndAccessibleActionButtons()
     {
@@ -23,6 +32,59 @@ public class ActionSnackbarShould : BunitContext
             .TextContent.Trim().ShouldBe(actionText);
         cut.Find("button[type='button'][data-testid='snackbar-dismiss']")
             .GetAttribute("aria-label").ShouldBe("Melding sluiten");
+    }
+
+    [Fact]
+    public async Task ShowExpandActionOnlyWhenMessageOverflows()
+    {
+        // Arrange
+        var cut = RenderMessage("Draft outline deleted.");
+        cut.FindAll(ExpandButton).ShouldBeEmpty();
+
+        // Act: simulate the available width shrinking and growing again.
+        await cut.InvokeAsync(() => cut.Instance.SetOverflow(true));
+        cut.Find(ExpandButton).TextContent.Trim().ShouldBe("Meer tonen");
+        await cut.InvokeAsync(() => cut.Instance.SetOverflow(false));
+
+        // Assert
+        cut.FindAll(ExpandButton).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ExpandAndCollapseLongMessage()
+    {
+        // Arrange
+        var message = new string('A', 250);
+        var cut = RenderMessage(message);
+        await cut.InvokeAsync(() => cut.Instance.SetOverflow(true));
+        cut.Find(ExpandButton).GetAttribute("aria-expanded").ShouldBe("false");
+        cut.Find(ExpandButton).GetAttribute("aria-controls").ShouldBe(cut.Find("[role='status']").Id);
+
+        // Act
+        cut.Find(ExpandButton).Click();
+
+        // Assert
+        cut.Find(ExpandButton).GetAttribute("aria-expanded").ShouldBe("true");
+        cut.Find(ExpandButton).TextContent.Trim().ShouldBe("Minder tonen");
+        cut.Find("[role='status']").TextContent.Trim().ShouldBe(message);
+        cut.Find(ExpandButton).Click();
+        cut.Find(ExpandButton).GetAttribute("aria-expanded").ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task ResetExpandedStateWhenMessageChanges()
+    {
+        // Arrange
+        var cut = RenderMessage(new string('A', 250));
+        await cut.InvokeAsync(() => cut.Instance.SetOverflow(true));
+        cut.Find(ExpandButton).Click();
+
+        // Act
+        cut.Render(parameters => parameters.Add(c => c.Message, new string('B', 250)));
+        await cut.InvokeAsync(() => cut.Instance.SetOverflow(true));
+
+        // Assert
+        cut.Find(ExpandButton).GetAttribute("aria-expanded").ShouldBe("false");
     }
 
     [Fact]
@@ -91,4 +153,9 @@ public class ActionSnackbarShould : BunitContext
         cut.Find("[data-testid='snackbar-action']").HasAttribute("disabled").ShouldBeTrue();
         cut.Find("[data-testid='snackbar-dismiss']").HasAttribute("disabled").ShouldBeTrue();
     }
+
+    private IRenderedComponent<ActionSnackbar> RenderMessage(string message) =>
+        Render<ActionSnackbar>(parameters => parameters
+            .Add(c => c.Message, message)
+            .Add(c => c.ActionText, "Undo"));
 }

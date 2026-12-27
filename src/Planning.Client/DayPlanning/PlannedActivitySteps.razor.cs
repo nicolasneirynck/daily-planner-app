@@ -85,9 +85,9 @@ public partial class PlannedActivitySteps
 
     private string UndoMessage => _restoreState switch
     {
-        RestoreState.Restoring => $"Stap ‘{_undo?.Name}’ wordt hersteld. Je kunt ondertussen stappen afvinken.",
-        RestoreState.Unconfirmed => $"Herstel van ‘{_undo?.Name}’ is onzeker.",
-        _ => $"Stap ‘{_undo?.Name}’ verwijderd."
+        RestoreState.Restoring => $"De stap wordt hersteld. Je kunt ondertussen stappen afvinken. Stap ‘{_undo?.Name}’.",
+        RestoreState.Unconfirmed => $"Herstel is onzeker voor ‘{_undo?.Name}’.",
+        _ => $"Verwijderde stap ‘{_undo?.Name}’."
     };
 
     /// <summary>

@@ -13,8 +13,31 @@
     overflow-wrap: anywhere;
 }
 
-.action-snackbar [role="status"] {
+.snackbar-message {
     grid-area: message;
+    min-width: 0;
+}
+
+.snackbar-message [role="status"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-height: 1.4;
+    max-height: 3lh;
+    overflow: clip;
+}
+
+.snackbar-message [role="status"].expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: 5lh;
+    max-height: max(5lh, round(down, 25dvh, 1lh));
+    overflow-y: auto;
+}
+
+.action-snackbar .snackbar-expand {
+    padding-inline: 0;
+    text-decoration: underline;
 }
 
 .action-snackbar button {
@@ -71,7 +94,7 @@
     outline-offset: 2px;
 }
 
-@media (width > 36rem) {
+@container (width > 36rem) {
     .action-snackbar {
         grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas: "message action dismiss";
